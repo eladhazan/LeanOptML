@@ -5,7 +5,7 @@ lake exe cache get \
   Mathlib.Analysis.InnerProductSpace.Continuous \
   Mathlib.Analysis.InnerProductSpace.Projection.Minimal \
   Mathlib.Analysis.Calculus.LocalExtr.Basic \
-  Mathlib.Analysis.Convex.Basic \
+  Mathlib.Analysis.Convex.Basic Mathlib.Analysis.Convex.Strong \
   Mathlib.Tactic.Abel Mathlib.Tactic.Linarith Mathlib.Tactic.FieldSimp \
   Mathlib.Tactic.Positivity Mathlib.Tactic.Ring Mathlib.Tactic.NormNum \
   Mathlib.Tactic.GCongr \

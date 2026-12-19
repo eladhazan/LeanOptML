@@ -45,3 +45,9 @@ The check builds the proofs, audits their axioms and replays the compiled module
 ## Dependencies
 
 The project imports [LeanOCO](https://github.com/eladhazan/LeanOCO/tree/47fa365237039ab40067498dd7e553219a6cb71f/LeanOCO/Chapter02) for projection, first-order models and the Polyak trajectory. It uses [Mathlib](https://github.com/leanprover-community/mathlib4) for analysis and [Sebastian Pokutta’s Frank–Wolfe calculus in Lemmata](https://github.com/ZIB-IOL/lemmata/blob/f6a79862b77d3a62cd086e99bfae23c05e3fbed8/lean/Lemmata/FrankWolfe/Proof/Calculus.lean) to obtain the quadratic upper model from a Lipschitz derivative.
+
+### Using other optimization libraries
+
+The [strong convexity lemma](LeanOptML/StrongConvexity.lean#L25) accepts Mathlib’s `StrongConvexOn` on a convex set and any supporting vector there. It gives the quadratic lower bound used in the notes, including at a boundary point. The companion theorem `lowerModel_of_strongConvexOn` turns that statement into LeanOCO’s model for unconstrained problems.
+
+[Optlib](https://github.com/optsuite/optlib#code-explanations) contributed gradient and strong convexity results to Mathlib. We use those shared definitions directly. For the differentiable version of the supporting inequality, see also [Optlib’s Strong_Convex_second_lower](https://github.com/optsuite/optlib/blob/main/Optlib/Convex/StronglyConvex.lean#L161).

@@ -13,7 +13,9 @@ run_cmd do
       unless extra.isEmpty do
         throwError "{name} depends on unexpected axioms {extra}"
       count := count + 1
-  if count < 8 then throwError "Incomplete Chapter 2 API"
+  if count < 10 then throwError "Incomplete Chapter 2 API"
   logInfo m!"Audited {count} public LeanOptML theorems."
 
 #print axioms LeanOptML.Chapter02.polyak_rates
+
+#print axioms LeanOptML.strong_lower_of_subgradient
