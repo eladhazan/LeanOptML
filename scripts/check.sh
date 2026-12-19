@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+lake exe cache get \
+  Mathlib.Analysis.InnerProductSpace.Continuous \
+  Mathlib.Analysis.InnerProductSpace.Projection.Minimal \
+  Mathlib.Analysis.Calculus.LocalExtr.Basic \
+  Mathlib.Analysis.Convex.Basic \
+  Mathlib.Tactic.Abel Mathlib.Tactic.Linarith Mathlib.Tactic.FieldSimp \
+  Mathlib.Tactic.Positivity Mathlib.Tactic.Ring Mathlib.Tactic.NormNum \
+  Mathlib.Tactic.GCongr \
+  Mathlib.Analysis.Calculus.Deriv.Comp \
+  Mathlib.Analysis.Calculus.Deriv.MeanValue \
+  Mathlib.Analysis.Calculus.Deriv.Pow \
+  Mathlib.Analysis.Calculus.FDeriv.Add \
+  Mathlib.Analysis.Calculus.FDeriv.Basic \
+  Mathlib.Analysis.Calculus.Gradient.Basic \
+  Mathlib.Analysis.Convex.Deriv \
+  Mathlib.Analysis.Convex.Function \
+  Mathlib.Analysis.Convex.Slope \
+  Mathlib.Analysis.InnerProductSpace.Basic \
+  Mathlib.Analysis.InnerProductSpace.Calculus \
+  Mathlib.Analysis.SpecialFunctions.Pow.Real \
+  Mathlib.Order.ConditionallyCompleteLattice.Basic \
+  Mathlib.Topology.EMetricSpace.Lipschitz \
+  Mathlib.Topology.MetricSpace.HausdorffDistance
+lake build
+lake env lean Audit.lean
+LEAN_NUM_THREADS=2 lake env leanchecker -v LeanOptML

@@ -1,0 +1,14 @@
+name = "LeanOptML"
+version = "0.1.0"
+defaultTargets = ["LeanOptML"]
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "LeanOCO"
+git = "https://github.com/eladhazan/LeanOCO.git"
+rev = "47fa365237039ab40067498dd7e553219a6cb71f"
+
+[[lean_lib]]
+name = "LeanOptML"

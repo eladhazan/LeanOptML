@@ -1,0 +1,19 @@
+import LeanOptML
+import Lean.Util.CollectAxioms
+
+open Lean in
+run_cmd do
+  let env ← getEnv
+  let allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]
+  let mut count : Nat := 0
+  for (name, info) in env.constants do
+    if (`LeanOptML).isPrefixOf name && info.isTheorem && !name.isInternal then
+      let axioms ← collectAxioms name
+      let extra := axioms.filter fun a => !allowed.contains a
+      unless extra.isEmpty do
+        throwError "{name} depends on unexpected axioms {extra}"
+      count := count + 1
+  if count < 8 then throwError "Incomplete Chapter 2 API"
+  logInfo m!"Audited {count} public LeanOptML theorems."
+
+#print axioms LeanOptML.Chapter02.polyak_rates
