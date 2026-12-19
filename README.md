@@ -2,7 +2,9 @@
 
 [![Lean proofs](https://github.com/eladhazan/LeanOptML/actions/workflows/lean.yml/badge.svg)](https://github.com/eladhazan/LeanOptML/actions/workflows/lean.yml)
 
-A Lean 4 companion to Elad Hazan’s *Optimization for Machine Learning*. The [proof index](docs/Book.md) covers the numbered results and algorithms of Chapters 1–11. It gives the mathematical assumptions and the exact statement proved in each case.
+[Browse the proofs](https://www.ehazan.com/LeanOptML/) · [Lecture notes and course materials](https://www.ehazan.com/optml/) · [LeanOCO](https://www.ehazan.com/LeanOCO/)
+
+A Lean 4 companion to Version 1.0 of Elad Hazan’s *Optimization for Machine Learning*. The [proof index](docs/Book.md) covers the numbered results and algorithms of Chapters 1–11. It gives the mathematical assumptions and the exact statement proved in each case.
 
 ## Chapters
 
