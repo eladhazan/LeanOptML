@@ -20,3 +20,6 @@ public import LeanOptML.Fourier
 public import LeanOptML.Coherence
 public import LeanOptML.Harmonica
 public import LeanOptML.Inverse
+public import LeanOptML.NewtonLocal
+public import LeanOptML.Chapter10
+public import LeanOptML.Chapter11
