@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-lake exe cache get \
+# Resolve the pinned dependencies before scanning their imports.
+lake env true
+mapfile -t roots < <(
+  awk '/^(public )?import Mathlib[.]/ {print $NF}' \
+    LeanOptML/*.lean .lake/packages/LeanOCO/LeanOCO/*.lean \
+    .lake/packages/LeanOCO/LeanOCO/Chapter*/*.lean | sort -u
+)
+lake exe cache get "${roots[@]}" \
   Mathlib.Analysis.InnerProductSpace.Continuous \
   Mathlib.Analysis.InnerProductSpace.Projection.Minimal \
   Mathlib.Analysis.Calculus.LocalExtr.Basic \

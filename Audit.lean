@@ -13,9 +13,39 @@ run_cmd do
       unless extra.isEmpty do
         throwError "{name} depends on unexpected axioms {extra}"
       count := count + 1
-  if count < 10 then throwError "Incomplete Chapter 2 API"
+  if count < 51 then throwError "Incomplete LeanOptML API"
+  let shared : List Name := [
+    ``LeanOCO.Chapter03.measure_expected_regret_lower_bound,
+    ``LeanOCO.Chapter01.deterministic_lower_bound, ``LeanOCO.Chapter01.expert_guarantees,
+    ``LeanOCO.Chapter01.weighted_majority, ``LeanOCO.Chapter01.rwm, ``LeanOCO.Chapter01.hedge]
+  for name in shared do
+    let axioms ← collectAxioms name
+    let extra := axioms.filter fun a => !allowed.contains a
+    unless extra.isEmpty do
+      throwError "{name} depends on unexpected axioms {extra}"
+  logInfo m!"Audited {shared.length} shared LeanOCO theorems."
   logInfo m!"Audited {count} public LeanOptML theorems."
 
 #print axioms LeanOptML.Chapter02.polyak_rates
 
 #print axioms LeanOptML.strong_lower_of_subgradient
+#print axioms LeanOptML.Chapter02.sequence_rates
+
+#print axioms LeanOptML.Chapter01.maxCut_reduction
+
+#print axioms LeanOptML.Chapter03.sgd_stationarity
+#print axioms LeanOptML.Chapter04.random_iterate
+#print axioms LeanOptML.Chapter05.agile_regret
+#print axioms LeanOptML.Chapter06.full_adagrad
+#print axioms LeanOptML.Chapter06.diagonal_adagrad
+
+#print axioms LeanOptML.Chapter02.polyak_book_rates
+#print axioms LeanOptML.Chapter03.Backprop.backpropagation
+#print axioms LeanOptML.Chapter03.Backprop.empirical_gradient
+#print axioms LeanOptML.Chapter04.strongly_convex
+#print axioms LeanOCO.Chapter03.measure_expected_regret_lower_bound
+#print axioms LeanOCO.Chapter01.deterministic_lower_bound
+#print axioms LeanOCO.Chapter01.expert_guarantees
+#print axioms LeanOCO.Chapter01.weighted_majority
+#print axioms LeanOCO.Chapter01.rwm
+#print axioms LeanOCO.Chapter01.hedge
