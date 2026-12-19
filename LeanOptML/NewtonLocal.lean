@@ -60,7 +60,7 @@ structure NewtonModel (K : Set E) (f : E → ℝ) (g : E → E) (H : E → E →
 variable {K : Set E} {f : E → ℝ} {g : E → E} {H : E → E → ℝ} {l : E → ℝ}
     {x w u : E} {t : ℝ}
 
-private theorem increases {F : ℝ → ℝ}
+theorem chord_monotone {F : ℝ → ℝ}
     (hd : ∀ t ∈ Icc (0 : ℝ) 1, ∃ c, HasDerivAt F c t ∧ 0 ≤ c) :
     MonotoneOn F (Icc 0 1) := by
   apply monotoneOn_of_deriv_nonneg (convex_Icc 0 1)
@@ -147,7 +147,7 @@ theorem secant (m : NewtonModel K f g H l u) (hx : x ∈ K) {y : E} (hy : y ∈ 
     rw [div_pow] at hs
     rw [zero_mul, zero_sub, one_mul, ← sq, neg_div, ← sub_eq_add_neg]
     exact sub_nonneg.mpr hs
-  have h := increases hd (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one) zero_le_one
+  have h := chord_monotone hd (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one) zero_le_one
   simp only [F, zero_smul, add_zero, zero_mul, div_one, one_smul, hw', one_mul] at h
   change a ^ 2 / (1 + a) ≤ inner ℝ (g y) w - inner ℝ (g x) w
   rw [show a ^ 2 / (1 + a) = a - a / (1 + a) by field_simp; ring]
@@ -187,7 +187,7 @@ private theorem ray_upper (m : NewtonModel K f g H l u) (hx : x ∈ K)
     (hw : H x w < 1) (ht : t ∈ Icc (0 : ℝ) 1) :
     H (x + t • w) w * (1 - t * H x w) ≤ H x w := by
   by_cases hz : w = 0
-  · simp [hz]
+  · simp [hz, m.norm_zero hx]
   have hm {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) := m.chord hx (m.feasible x hx w hw) hs
   have hb := (abs_le.mp (m.inverse_length (x := x) hz ht.1
     (fun s hs => hm ⟨hs.1, hs.2.trans ht.2⟩))).1
@@ -215,7 +215,7 @@ theorem short_step (m : NewtonModel K f g H l u) (hx : x ∈ K)
     linarith only [pow_le_pow_left₀ hp hb 2, sq_nonneg (H x w)]
   let A (t : ℝ) := t * (2 * H x w ^ 2) - inner ℝ (g (x + t • w)) w
   have hA : MonotoneOn A (Icc 0 1) := by
-    apply increases
+    apply chord_monotone
     intro t ht
     refine ⟨_, ((hasDerivAt_id' t).mul_const (2 * H x w ^ 2)).sub
       (m.hess x w t (hm t ht)), ?_⟩
@@ -223,7 +223,7 @@ theorem short_step (m : NewtonModel K f g H l u) (hx : x ∈ K)
     exact sub_nonneg.mpr (hc t ht)
   let B (t : ℝ) := t * inner ℝ (g x) w + t^2 * H x w ^ 2 - f (x + t • w)
   have hB : MonotoneOn B (Icc 0 1) := by
-    apply increases
+    apply chord_monotone
     intro t ht
     refine ⟨_, (((hasDerivAt_id' t).mul_const (inner ℝ (g x) w)).add
       (((hasDerivAt_id' t).pow 2).mul_const (H x w ^ 2))).sub (m.grad x w t (hm t ht)), ?_⟩
@@ -279,7 +279,7 @@ theorem hessian_comparison (m : NewtonModel K f g H l u) (mixed : MixedBound K H
     linarith only [mul_le_mul_of_nonneg_right (m.ray_upper hx hw ht)
       (sq_nonneg (H (x + t • w) v))]
   have hL : MonotoneOn (fun t => B t / D t ^ 2) (Icc 0 1) := by
-    apply increases
+    apply chord_monotone
     intro t ht
     obtain ⟨c, hc', he⟩ := hc t ht
     have hpos := hp t ht
@@ -287,7 +287,7 @@ theorem hessian_comparison (m : NewtonModel K f g H l u) (mixed : MixedBound K H
     have hz := mul_le_mul_of_nonneg_right (neg_le_abs c) hpos.le
     linarith only [mul_le_mul_of_nonneg_right (hz.trans he) hpos.le]
   have hU : MonotoneOn (fun t => -(B t * D t ^ 2)) (Icc 0 1) := by
-    apply increases
+    apply chord_monotone
     intro t ht
     obtain ⟨c, hc', he⟩ := hc t ht
     have hpos := hp t ht

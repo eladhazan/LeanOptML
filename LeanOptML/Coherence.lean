@@ -45,7 +45,7 @@ private theorem upper_tail (f : Ω → ℝ) (hz : ∑ a, f a = 0)
     ⟨fun w t => e (w t), fun w t => e.symm (w t),
       fun w => funext fun t => e.symm_apply_apply (w t),
       fun w => funext fun t => e.apply_symm_apply (w t)⟩
-  letI : NeZero (Fintype.card Ω) := ⟨Fintype.card_pos.ne'⟩
+  let _ : NeZero (Fintype.card Ω) := ⟨Fintype.card_pos.ne'⟩
   let bad (w : Fin T → Fin (Fintype.card Ω)) :=
     (T : ℝ) / (8 * (k : ℝ)) < ∑ t, f (e.symm (w t))
   have hz' : ∑ i, f (e.symm i) = 0 := (e.symm.sum_comp f).trans hz
@@ -99,7 +99,7 @@ theorem coherence_probability (X : Ω → ι → ℝ)
     have hz' : ∑ a, F ij a = 0 := by
       by_cases h : ij.1 = ij.2
       · simp [F, h]
-      · simpa only [F, if_neg h] using hz ij.1 ij.2 h
+      · simpa only [F, ite_eq_right h] using hz ij.1 ij.2 h
     have hb' (a) : |F ij a| ≤ 1 := by
       unfold F
       split
@@ -122,7 +122,7 @@ theorem coherence_probability (X : Ω → ι → ℝ)
     apply (mem_filter.mp hw).2
     intro i j hij
     have out : w ∉ S (i,j) := fun hmem => h (mem_biUnion.mpr ⟨(i,j), mem_univ _, hmem⟩)
-    simp only [S, bad, F, if_neg hij, mem_union, mem_filter, mem_univ, true_and,
+    simp only [S, bad, F, ite_eq_right hij, mem_union, mem_filter, mem_univ, true_and,
       sum_neg_distrib, not_or, not_lt] at out
     exact abs_le.mpr ⟨by linarith only [out.2], out.1⟩
   refine (Nat.cast_le.mpr ((card_le_card cover).trans card_biUnion_le)).trans ?_
@@ -131,6 +131,6 @@ theorem coherence_probability (X : Ω → ι → ℝ)
   rw [sum_const, nsmul_eq_mul, card_univ, Fintype.card_prod, Nat.cast_mul]
   unfold p
   field_simp
-  <;> ring
+  ring
 
 end LeanOptML.Chapter11

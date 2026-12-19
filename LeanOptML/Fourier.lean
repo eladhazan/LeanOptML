@@ -56,7 +56,7 @@ theorem walsh_kernel (x y : Cube n) :
   by_cases h : x = y
   · subst y
     simp [walsh_unit, Fintype.card_finset, Cube]
-  rw [if_neg h]
+  rw [ite_eq_right h]
   let a := fun i => signAt x i * signAt y i
   have e := prod_one_add (f := a) univ
   rw [powerset_univ] at e
@@ -80,7 +80,7 @@ theorem walsh_orthogonal {S R : Cube n} (h : S ≠ R) :
       apply sum_congr rfl
       intro x _
       rw [walsh_symm x S, walsh_symm x R]
-    _ = 0 := by rw [walsh_kernel, if_neg h]
+    _ = 0 := by rw [walsh_kernel, ite_eq_right h]
 
 noncomputable def series (a : Cube n → ℝ) (x : Cube n) := ∑ S, walsh x S * a S
 
@@ -104,7 +104,8 @@ theorem fourier_expansion (f : Cube n → ℝ) : ∃! a, ∀ x, series a x = f x
   refine ⟨fun S => series f S / 2^n, ?_, ?_⟩
   · intro x
     change (∑ S, walsh x S * (series f S / 2^n)) = f x
-    simp only [← mul_div_assoc, ← sum_div]
+    simp only [div_eq_mul_inv, ← mul_assoc, ← sum_mul]
+    rw [← div_eq_mul_inv]
     change series (series f) x / 2^n = f x
     rw [series_twice, mul_div_cancel_left₀ _ (by positivity)]
   · intro a ha

@@ -131,11 +131,59 @@ criterion give these two bounds. -/
 def GoodDirection (g : E → E) (H : E → E → ℝ) (l : E → ℝ) (x w : E) : Prop :=
   g x ≠ 0 → l x ^ 2 / 2 ≤ inner ℝ (g x) w ∧ H x w ^ 2 ≤ 2 * inner ℝ (g x) w
 
+/-- The sampled direction criterion. Here R is a square root of the
+Hessian at x and p is the exact Newton direction at that point. -/
+theorem good_of_error (m : NewtonModel K f g H l u) (hx : x ∈ K)
+    {R : E →ₗ[ℝ] E} {p : E} (hn : ∀ a, H x a = ‖R a‖)
+    (hgrad : ∀ a, inner ℝ (R p) (R a) = inner ℝ (g x) a)
+    (hl : l x = ‖R p‖) (he : ‖R (w-p)‖ ≤ l x / 2) : GoodDirection g H l x w := by
+  intro _
+  have hd := (abs_le.mp (m.dual x hx (w-p))).1
+  have hp := hgrad p
+  rw [real_inner_self_eq_norm_sq, ← hl] at hp
+  rw [inner_sub_right, hn] at hd
+  have hs := pow_le_pow_left₀ (norm_nonneg _) he 2
+  rw [map_sub, norm_sub_sq_real, real_inner_comm (R p), hgrad, ← hl] at hs
+  constructor
+  · linarith only [hd, hp, mul_le_mul_of_nonneg_left he (m.nonneg x hx)]
+  · rw [hn]
+    linarith only [hs, sq_nonneg (l x)]
+
+/-- In the matrix version, A is the Hessian, J its inverse and B the
+approximation. Test positivity of B on A(Bg) − 2g to prove the norm
+bound without assuming the two matrices commute. -/
+theorem good_of_sandwich {A B J : E →ₗ[ℝ] E}
+    (hn : ∀ a, H x a ^ 2 = inner ℝ (A a) a)
+    (hl : l x ^ 2 = inner ℝ (g x) (J (g x)))
+    (hi : ∀ a, J (A a) = a) (hj : ∀ a, A (J a) = a)
+    (hs : ∀ a b, inner ℝ a (B b) = inner ℝ (B a) b)
+    (hlo : ∀ a, inner ℝ a (J a) / 2 ≤ inner ℝ a (B a))
+    (hup : ∀ a, inner ℝ a (B a) ≤ 2 * inner ℝ a (J a)) :
+    GoodDirection g H l x (B (g x)) := by
+  intro _
+  refine ⟨by rw [hl]; exact hlo _, ?_⟩
+  let z := A (B (g x))
+  have hpos (a : E) : 0 ≤ inner ℝ a (B a) := by
+    have h := hn (J a)
+    rw [hj] at h
+    linarith only [hlo a, h, sq_nonneg (H x (J a))]
+  have hh := hpos (z - (2:ℝ) • g x)
+  have hc : inner ℝ (g x) (B z) = inner ℝ z (B (g x)) := by
+    rw [hs, real_inner_comm]
+  simp only [map_sub, map_smul, inner_sub_left, inner_sub_right, real_inner_smul_left,
+    real_inner_smul_right, hc] at hh
+  have hz : J z = B (g x) := hi _
+  have hu := hup z
+  rw [hz] at hu
+  rw [hn]
+  change inner ℝ z (B (g x)) ≤ _
+  linarith only [hh, hu]
+
 theorem newton_step (m : NewtonModel K f g H l u) (hx : x ∈ K)
     (hw : GoodDirection g H l x w) :
     newtonStep g x w ∈ K ∧ Progress (f x - f u) (f (newtonStep g x w) - f u) := by
   by_cases hz : g x = 0
-  · rw [newtonStep, if_pos hz]
+  · rw [newtonStep, ite_eq_left hz]
     have he := le_antisymm (m.stationary hx hz) (m.minimum x hx)
     exact ⟨hx, Or.inr (by simp [he])⟩
   obtain ⟨hl, hv⟩ := hw hz
@@ -144,7 +192,7 @@ theorem newton_step (m : NewtonModel K f g H l u) (hx : x ∈ K)
   have hq : 0 < q := lt_of_lt_of_le (by positivity : 0 < l x ^ 2 / 2) hl
   obtain ⟨hη, h8, hstep⟩ := short_step hq hv
   obtain ⟨hmem, ht⟩ := m.local_taylor hx w hη.le hstep
-  rw [newtonStep, if_neg hz]
+  rw [newtonStep, ite_eq_right hz]
   refine ⟨hmem, ?_⟩
   change l x ^ 2 / 2 ≤ q at hl
   change H x w ^ 2 ≤ 2*q at hv
@@ -171,7 +219,7 @@ theorem newton_step (m : NewtonModel K f g H l u) (hx : x ∈ K)
 /-- Theorem 10.5. The hypotheses on directions concern only the actual
 path up to time T. The real-valued budget allows rounding both counts up. -/
 theorem robustNewton_rate (m : NewtonModel K f g H l u) (hx : x ∈ K)
-    (hv : ∀ t < T, let a := robustNewton g v x t; GoodDirection g H l a (v t a))
+    (hv : ∀ t < T, let a := robustNewton g v x t; a ∈ K → GoodDirection g H l a (v t a))
     (hε : 0 < ε) (h1 : ε ≤ 1)
     (hT : 1024 * (f x - f u) + 1 + 64 * log (1/ε) ≤ (T:ℝ)) :
     f (robustNewton g v x T) - f u ≤ ε := by
@@ -179,15 +227,17 @@ theorem robustNewton_rate (m : NewtonModel K f g H l u) (hx : x ∈ K)
   have mem (t : ℕ) (ht : t ≤ T) : a t ∈ K := by
     induction t with
     | zero => exact hx
-    | succ t ih => exact (newton_step m (ih (by omega)) (hv t ht)).1
+    | succ t ih =>
+      have ha := ih (by omega)
+      exact (newton_step m ha (hv t ht ha)).1
   exact progress_rate (h := fun t => f (a t) - f u)
     (fun t ht => sub_nonneg.mpr (m.minimum _ (mem t ht)))
-    (fun t ht => (newton_step m (mem t ht.le) (hv t ht)).2) hε h1 hT
+    (fun t ht => (newton_step m (mem t ht.le) (hv t ht (mem t ht.le))).2) hε h1 hT
 
 /-- In particular, the two rounded counts of Theorem 10.5 suffice
 when only an upper bound M on the initial gap is known. -/
 theorem robustNewton_ceiling (m : NewtonModel K f g H l u) (hx : x ∈ K)
-    (hv : ∀ t < T, let a := robustNewton g v x t; GoodDirection g H l a (v t a))
+    (hv : ∀ t < T, let a := robustNewton g v x t; a ∈ K → GoodDirection g H l a (v t a))
     (hε : 0 < ε) (h1 : ε ≤ 1) {M : ℝ} (hM : f x - f u ≤ M)
     (hT : ⌈1024 * M⌉₊ + 1 + ⌈64 * log (1/ε)⌉₊ ≤ T) :
     f (robustNewton g v x T) - f u ≤ ε := by
@@ -231,9 +281,9 @@ theorem preconditioned_step (m : FixedModel K f g solve P u) (hx : x ∈ K)
   simp only [map_add, map_smul, inner_add_left, inner_add_right, real_inner_smul_left,
     real_inner_smul_right, hinv, hs] at hq
   have hu := m.upper x hx _ hy
-  rw [sub_right_comm x _ x, sub_self, zero_sub, map_neg, map_smul, hinv,
-    inner_neg_left, inner_neg_right, inner_neg_right,
-    real_inner_smul_left, real_inner_smul_right, real_inner_smul_right] at hu
+  rw [sub_right_comm x _ x, sub_self, zero_sub] at hu
+  simp only [map_neg, map_smul, hinv, inner_neg_left, inner_neg_right,
+    real_inner_smul_left, real_inner_smul_right] at hu
   linarith only [hq, hu, m.lower x hx u m.opt]
 
 /-- Lemma 10.7. The local model only has to hold on a set containing

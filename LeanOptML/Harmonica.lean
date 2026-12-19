@@ -41,11 +41,10 @@ one-norm. We allow any tie breaking. -/
 def TopK (z : ι → ℝ) (k : ℕ) (K : Finset ι) : Prop :=
   K.card = k ∧ ∀ J : Finset ι, J.card ≤ k → mass J z ≤ mass K z
 
-
-
 noncomputable def truncate [DecidableEq ι] (K : Finset ι) (z : ι → ℝ) : ι → ℝ :=
   fun i => if i ∈ K then z i else 0
 
+omit [Fintype ι] in
 theorem mass_nonneg (J : Finset ι) (u : ι → ℝ) : 0 ≤ mass J u :=
   sum_nonneg fun _ _ => abs_nonneg _
 
@@ -94,9 +93,9 @@ theorem gram_lower {b : ℝ} (hb : 0 ≤ b)
         (∑ t, A t i * A t j) * (u i * u j) := by
     by_cases h : j = i
     · subst j
-      rw [if_pos rfl, hdiag, sq]
+      rw [ite_eq_left rfl, hdiag, sq]
       exact sub_le_self _ (by positivity)
-    rw [if_neg h, zero_sub, mul_assoc]
+    rw [ite_eq_right h, zero_sub, mul_assoc]
     have hh := mul_le_mul_of_nonneg_right (hcoh i j (Ne.symm h)) (abs_nonneg (u i * u j))
     rw [← abs_mul, abs_mul (u i)] at hh
     exact (abs_le.mp hh).1
@@ -104,7 +103,7 @@ theorem gram_lower {b : ℝ} (hb : 0 ≤ b)
     sum_le_sum (s := (univ : Finset ι)) fun j _ => pair i j
   rw [gram_form]
   refine le_trans (le_of_eq ?_) low
-  simp only [sum_sub_distrib, sum_ite_eq', mem_univ, if_true, ← mul_sum, ← sum_mul]
+  simp only [sum_sub_distrib, sum_ite_eq', mem_univ, ite_true, ← mul_sum, ← sum_mul]
   unfold mass
   ring
 
@@ -139,17 +138,15 @@ private theorem scalar_recovery {n r e S U Q R : ℝ} (hn : 0 < n) (hr : 0 < r)
     exact sub_nonneg.mp (nonneg_of_mul_nonneg_right hh (by positivity))
   have hsquare : U^2 ≤ 4 * S^2 := by
     nlinarith only [sq_le_sq' (show -(2*S) ≤ U by linarith) hcone]
-  have h1 := mul_le_mul_of_nonneg_left hc hn.le
-  have h2 := mul_le_mul_of_nonneg_left hsquare hn.le
-  have h3 := mul_le_mul_of_nonneg_left hsu (mul_nonneg hn.le he.le)
+  have h3 := mul_le_mul_of_nonneg_left hsu he.le
   have ht := hl.trans hu
   field_simp at ht
-  have aux : n * S * (8 * S - e) ≤ 0 := by
-    linarith only [ht, h1, h2, h3]
+  have aux : S * (8 * S - e) ≤ 0 := by
+    linarith only [ht, hc, hsquare, h3]
   by_cases hs : S = 0
   · linarith
   have hpos : 0 < S := lt_of_le_of_ne hS (Ne.symm hs)
-  have hlast := nonpos_of_mul_nonpos_right aux (mul_pos hn hpos)
+  have hlast := nonpos_of_mul_nonpos_right aux hpos
   linarith only [hcone, hlast]
 
 /-- At the selected penalty the entire fitted vector is accurate in one-norm. -/
@@ -180,11 +177,11 @@ theorem truncation_error (hs : ∀ i, i ∉ J → a i = 0) (hJ : J.card ≤ k)
   have h0 : mass K (truncate K z - z) = 0 := by
     apply sum_eq_zero
     intro i hi
-    simp only [Pi.sub_apply, truncate, if_pos hi, sub_self, abs_zero]
+    simp only [Pi.sub_apply, truncate, ite_eq_left hi, sub_self, abs_zero]
   have h1 : mass Kᶜ (truncate K z - z) = mass Kᶜ z := by
     apply sum_congr rfl
     intro i hi
-    simp only [Pi.sub_apply, truncate, if_neg (mem_compl.mp hi), zero_sub, abs_neg]
+    simp only [Pi.sub_apply, truncate, ite_eq_right (mem_compl.mp hi), zero_sub, abs_neg]
   have h2 : mass Jᶜ (z - a) = mass Jᶜ z := by
     apply sum_congr rfl
     intro i hi

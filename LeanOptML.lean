@@ -23,3 +23,9 @@ public import LeanOptML.Inverse
 public import LeanOptML.NewtonLocal
 public import LeanOptML.Chapter10
 public import LeanOptML.Chapter11
+public import LeanOptML.Batch
+public import LeanOptML.Sensing
+public import LeanOptML.LassoExistence
+public import LeanOptML.RandomNewton
+public import LeanOptML.Dictionary
+public import LeanOptML.Polarization

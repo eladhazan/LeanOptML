@@ -187,8 +187,9 @@ theorem singleEstimator_absolute (hc : ∀ x, sampleMean (fun i => ‖D i x‖) 
       refine le_trans (b := r * sampleMean (fun w => ‖sampleProduct D y j w‖)) ?_ ?_
       · unfold sampleMean
         simp only [smul_eq_mul]
-        rw [mul_left_comm r, mul_sum]
+        rw [mul_left_comm r]
         apply mul_le_mul_of_nonneg_left _ (by positivity)
+        rw [mul_sum]
         exact sum_le_sum fun w _ => hc (sampleProduct D y j w)
       · rw [pow_succ' r, mul_assoc]
         exact mul_le_mul_of_nonneg_left ih hr
@@ -203,4 +204,124 @@ theorem singleEstimator_absolute (hc : ∀ x, sampleMean (fun i => ‖D i x‖) 
     rw [smul_eq_mul, ← mul_sum, mul_left_comm (p j), mul_inv_cancel_left₀ (hp j).ne']
     exact hb j
 
+
+section Scaled
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    {T : F →ₗ[ℝ] F} {Z : ι → F →ₗ[ℝ] F}
+
+/-- Quadratic form description of 0 ≤ T ≤ r I. -/
+structure PositiveBound (T : F →ₗ[ℝ] F) (r : ℝ) : Prop where
+  symm : ∀ x y, inner ℝ (T x) y = inner ℝ (T y) x
+  lower : ∀ x, 0 ≤ inner ℝ (T x) x
+  upper : ∀ x, inner ℝ (T x) x ≤ r * ‖x‖^2
+
+private theorem positive_aux (ht : PositiveBound T r) (x : F) (a : ℝ) :
+    0 ≤ a^2 * inner ℝ (T x) x - 2*a*‖T x‖^2 + inner ℝ (T (T x)) (T x) := by
+  have h := ht.lower (a • x - T x)
+  simp only [map_sub, map_smul, inner_sub_left, inner_sub_right, real_inner_smul_left,
+    real_inner_smul_right, ht.symm (T x) x, real_inner_self_eq_norm_sq] at h
+  linarith only [h]
+
+theorem PositiveBound.unit (ht : PositiveBound T 1) (x : F) :
+    ‖T x‖^2 ≤ inner ℝ (T x) x := by
+  linarith only [positive_aux ht x 1, ht.upper (T x)]
+
+theorem PositiveBound.norm_sq (ht : PositiveBound T r) (hr : 0 ≤ r) (x : F) :
+    ‖T x‖^2 ≤ r^2 * ‖x‖^2 := by
+  rcases hr.eq_or_lt with he | hp
+  · subst r
+    linarith only [positive_aux ht x 1, ht.upper x, ht.upper (T x)]
+  · apply le_of_mul_le_mul_left _ hp
+    linarith only [positive_aux ht x r, ht.upper (T x),
+      mul_le_mul_of_nonneg_left (ht.upper x) (sq_nonneg r)]
+
+theorem PositiveBound.norm (ht : PositiveBound T r) (hr : 0 ≤ r) (x : F) :
+    ‖T x‖ ≤ r * ‖x‖ := by
+  have h := ht.norm_sq hr x
+  rw [← mul_pow] at h
+  exact le_of_sq_le_sq h (by positivity)
+
+/-- In the local norm defined by H = L(I - T), the same contraction
+factor holds. The proof uses the positive form rI + T at (rI - T)x. -/
+theorem PositiveBound.local_contraction (ht : PositiveBound T r)
+    (hr : 0 ≤ r) (hr1 : r ≤ 1) {L : ℝ} (hL : 0 ≤ L)
+    (ρ : F → ℝ) (hp : ∀ x, 0 ≤ ρ x)
+    (hρ : ∀ x, ρ x ^ 2 = L * (‖x‖^2 - inner ℝ (T x) x)) (x : F) :
+    ρ (T x) ≤ r * ρ x := by
+  have h := mul_nonneg hr (sq_nonneg ‖r • x - T x‖)
+  rw [← real_inner_self_eq_norm_sq] at h
+  simp only [inner_sub_left, inner_sub_right, real_inner_smul_left,
+    real_inner_smul_right, real_inner_comm (T x) x, real_inner_self_eq_norm_sq] at h
+  apply le_of_sq_le_sq _ (mul_nonneg hr (hp x))
+  rw [mul_pow, hρ, hρ, mul_left_comm (r^2)]
+  apply mul_le_mul_of_nonneg_left _ hL
+  linarith only [h, positive_aux ht x r,
+    mul_nonneg (sub_nonneg.mpr hr1) (sub_nonneg.mpr (ht.norm_sq hr x))]
+
+/-- A fresh factor contracts the expected norm by at least half the
+spectral gap. This estimate suffices to sum the absolute first moments. -/
+theorem sample_contraction (hz : ∀ i, PositiveBound (Z i) 1)
+    (hm : ∀ x, sampleMean (fun i => Z i x) = T x) (ht : PositiveBound T r) (x : F) :
+    sampleMean (fun i => ‖Z i x‖) ≤ ((1+r)/2) * ‖x‖ := by
+  by_cases hx : x = 0
+  · simp only [hx, map_zero, norm_zero, mean_const, mul_zero, le_refl]
+  have h : ∑ i, (2 * ‖x‖ * ‖Z i x‖) ≤ ∑ i, (‖x‖^2 + inner ℝ (Z i x) x) :=
+    sum_le_sum fun i _ => by linarith only [sq_nonneg (‖x‖ - ‖Z i x‖), (hz i).unit x]
+  have hc : 0 < (Fintype.card ι : ℝ) := by exact_mod_cast Fintype.card_pos
+  rw [← mul_sum, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, ← sum_inner] at h
+  have hu := ht.upper x
+  rw [← hm x, sampleMean, real_inner_smul_left] at hu
+  rw [sampleMean, smul_eq_mul]
+  apply le_of_mul_le_mul_left _ (mul_pos (by norm_num : (0:ℝ) < 2) (norm_pos_iff.mpr hx))
+  have he := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hc.le)
+  rw [mul_add, inv_mul_cancel_left₀ hc.ne'] at he
+  linarith only [he, hu]
+
+/-- Under the scaled Hessian assumptions of the book, Estimator 1 has
+finite absolute expectation for any full-support depth distribution. -/
+theorem singleEstimator_integrable (hz : ∀ i, PositiveBound (Z i) 1)
+    (hm : ∀ x, sampleMean (fun i => Z i x) = T x) (ht : PositiveBound T r)
+    (hr : 0 ≤ r) (hr1 : r < 1) (g : F) {p : ℕ → ℝ} (hp : ∀ j, 0 < p j) :
+    Summable (fun j => p j * sampleMean (fun w => ‖singleEstimator Z g p j w‖)) :=
+  singleEstimator_absolute (sample_contraction hz hm ht) (by positivity)
+    (by linarith only [hr1]) g hp
+
+
+/-- Second moment of Qⱼ on any column. Summing over the columns of the
+identity gives the Frobenius estimate from §10.4. -/
+theorem sampleProduct_second (hz : ∀ i, PositiveBound (Z i) 1)
+    (hm : ∀ x, sampleMean (fun i => Z i x) = T x) (ht : PositiveBound T r)
+    (hr : 0 ≤ r) (y : F) (j : ℕ) :
+    sampleMean (fun w => ‖sampleProduct Z y j w‖^2) ≤ r^j * ‖y‖^2 := by
+  have hc (x : F) : sampleMean (fun i => ‖Z i x‖^2) ≤ r * ‖x‖^2 := by
+    refine le_trans ?_ (ht.upper x)
+    rw [← hm x, sampleMean, sampleMean, smul_eq_mul, real_inner_smul_left, sum_inner]
+    exact mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => (hz i).unit x) (by positivity)
+  induction j with
+  | zero =>
+    change sampleMean (fun _ : Fin 0 → ι => ‖y‖^2) ≤ _
+    rw [mean_const, pow_zero, one_mul]
+  | succ j ih =>
+    rw [mean_next j]
+    simp only [sampleProduct, Fin.cons_zero, Fin.tail_cons]
+    rw [pow_succ' r, mul_assoc]
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left ih hr)
+    unfold sampleMean
+    simp only [smul_eq_mul]
+    rw [mul_left_comm r]
+    apply mul_le_mul_of_nonneg_left _ (by positivity)
+    rw [mul_sum]
+    exact sum_le_sum fun w _ => hc (sampleProduct Z y j w)
+
+/-- The truncation estimate with the local Hessian norm. -/
+theorem recursiveEstimator_local (hm : ∀ x, sampleMean (fun i => Z i x) = T x)
+    (ht : PositiveBound T r) (hr : 0 ≤ r) (hr1 : r ≤ 1) {L : ℝ} (hL : 0 ≤ L)
+    (ρ : F → ℝ) (hp : ∀ x, 0 ≤ ρ x)
+    (hρ : ∀ x, ρ x ^ 2 = L * (‖x‖^2 - inner ℝ (T x) x))
+    {b v : F} (hv : b = v - T v) (j : ℕ) :
+    ρ (v - sampleMean (recursiveEstimator Z b j)) ≤ r^(j+1) * ρ v :=
+  recursiveEstimator_bias hm hv ρ hr (ht.local_contraction hr hr1 hL ρ hp hρ) j
+
+end Scaled
 end LeanOptML.Chapter10
