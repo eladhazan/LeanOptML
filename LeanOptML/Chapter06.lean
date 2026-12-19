@@ -1,5 +1,6 @@
 module
 
+public import LeanOptimization.Adaptive.Benchmark
 public import LeanOCO.Chapter05.Full
 public import LeanOCO.Chapter05.DiagonalOpt
 
@@ -25,55 +26,20 @@ section Matrices
 
 variable {S C P B H V : Matrix ι ι ℝ}
 
-private theorem trace_sandwich (P M : Matrix ι ι ℝ) :
-    (P * (M * M)).trace = (M * P * M).trace := by
-  rw [← Matrix.mul_assoc, Matrix.trace_mul_comm (P * M) M, ← Matrix.mul_assoc]
-
 /-- Proposition 6.1. Take S = √A, C = √(A-B) and P = S⁺. Any positive
 semidefinite generalized inverse of S works, including in the singular case. -/
 theorem trace_increment [DecidableEq ι] (hs : S.PosSemidef) (hc : C.PosSemidef)
     (hp : P.PosSemidef) (hsp : S * P * S = S)
     (hb : B.PosSemidef) (he : S * S - C * C = B) :
     2 * C.trace + (P * B).trace ≤ 2 * S.trace := by
-  -- The kernel of S lies in the kernel of C.
-  let R : Matrix ι ι ℝ := 1 - P * S
-  have hsr : S * R = 0 := by
-    unfold R
-    rw [mul_sub, mul_one, ← Matrix.mul_assoc, hsp, sub_self]
-  have hcr : C * R = 0 := by
-    have hz : Rᴴ * B * R = 0 - (C * R)ᴴ * (C * R) := by
-      rw [← he, Matrix.mul_sub Rᴴ (S * S) (C * C), sub_mul, conjTranspose_mul, hc.1.eq]
-      simp only [Matrix.mul_assoc, hsr, mul_zero]
-    have hn := (hb.conjTranspose_mul_mul_same R).trace_nonneg
-    rw [hz, trace_sub, trace_zero] at hn
-    exact trace_conjTranspose_mul_self_eq_zero_iff.mp
-      (le_antisymm (sub_nonneg.mp hn) (posSemidef_conjTranspose_mul_self (C * R)).trace_nonneg)
-  have hcps : C * P * S = C := by
-    unfold R at hcr
-    rw [mul_sub, mul_one, ← Matrix.mul_assoc, sub_eq_zero] at hcr
-    exact hcr.symm
-  have hspc : S * P * C = C := by
-    have h := congrArg (fun M : Matrix ι ι ℝ => Mᴴ) hcps
-    simpa only [conjTranspose_mul, hs.1.eq, hp.1.eq, hc.1.eq, Matrix.mul_assoc] using h
-  have h := (hp.conjTranspose_mul_mul_same (S - C)).trace_nonneg
-  rw [conjTranspose_sub, hs.1.eq, hc.1.eq, sub_mul, mul_sub, sub_mul, sub_mul,
-    hsp, hspc, hcps, trace_sub, trace_sub, trace_sub] at h
-  rw [← he, mul_sub, trace_sub, trace_sandwich, trace_sandwich, hsp]
-  linarith only [h]
+  exact LeanOptimization.Adaptive.trace_increment hs hc hp hsp hb he
 
 /-- For A = S², solving H V = S expresses the range condition. The
 quadratic cost is exactly tr(H⁺ A) for any generalized inverse P of H. -/
 theorem solved_cost (hs : S.PosSemidef) (hh : H.PosSemidef)
     (hv : H * V = S) (hp : H * P * H = H) :
     (P * (S * S)).trace = (Vᴴ * H * V).trace := by
-  have ht : Vᴴ * H = S := by
-    simpa only [conjTranspose_mul, hh.1.eq, hs.1.eq]
-      using congrArg (fun M : Matrix ι ι ℝ => Mᴴ) hv
-  rw [trace_sandwich]
-  calc
-    _ = (Vᴴ * H * P * (H * V)).trace := by rw [ht, hv]
-    _ = (Vᴴ * (H * P * H) * V).trace := by simp only [Matrix.mul_assoc]
-    _ = _ := by rw [hp]
+  exact LeanOptimization.Adaptive.solved_cost hs hh hv hp
 
 /-- Proposition 6.2. The normalized root attains the minimum, whose
 value is tr(S)². If S = 0 then Lean's total inverse gives the zero optimizer. -/
@@ -83,34 +49,7 @@ theorem trace_optimum [DecidableEq ι] (hs : S.PosSemidef) :
     (∃ W : Matrix ι ι ℝ, M * W = S ∧ (Wᴴ * M * W).trace = S.trace ^ 2) ∧
     ∀ H V : Matrix ι ι ℝ, H.PosSemidef → H.trace ≤ 1 → H * V = S →
       S.trace ^ 2 ≤ (Vᴴ * H * V).trace := by
-  dsimp only
-  refine ⟨hs.smul (inv_nonneg.mpr hs.trace_nonneg), ?_, ?_, ?_⟩
-  · rw [trace_smul, smul_eq_mul]
-    by_cases hz : S.trace = 0
-    · simp [hz]
-    rw [inv_mul_cancel₀ hz]
-  · let W : Matrix ι ι ℝ := S.trace • 1
-    have hw : ((S.trace)⁻¹ • S) * W = S := by
-      unfold W
-      rw [Matrix.smul_mul, Matrix.mul_smul, mul_one, smul_smul]
-      by_cases hz : S.trace = 0
-      · simp [hs.trace_eq_zero_iff.mp hz]
-      rw [inv_mul_cancel₀ hz, one_smul]
-    refine ⟨W, hw, ?_⟩
-    rw [Matrix.mul_assoc, hw]
-    unfold W
-    rw [conjTranspose_smul, star_trivial, conjTranspose_one, Matrix.smul_mul, one_mul,
-      trace_smul, smul_eq_mul, pow_two]
-  · intro H V hh htr hv
-    have ht : Vᴴ * H = S := by
-      simpa only [conjTranspose_mul, hh.1.eq, hs.1.eq]
-        using congrArg (fun M : Matrix ι ι ℝ => Mᴴ) hv
-    have h := (hh.conjTranspose_mul_mul_same (V - S.trace • (1 : Matrix ι ι ℝ))).trace_nonneg
-    rw [conjTranspose_sub, conjTranspose_smul, star_trivial, conjTranspose_one,
-      sub_mul, Matrix.smul_mul, one_mul, mul_sub, sub_mul, sub_mul] at h
-    simp only [Matrix.smul_mul, Matrix.mul_smul, mul_one, hv, ht, trace_sub, trace_smul, smul_eq_mul] at h
-    rw [ht]
-    linarith only [h, mul_le_mul_of_nonneg_left htr (sq_nonneg S.trace)]
+  exact LeanOptimization.Adaptive.trace_optimum hs
 
 end Matrices
 

@@ -1,5 +1,6 @@
 module
 
+public import LeanOptimization.Reductions.OnlineToBatch
 public import LeanOCO.Chapter03.MeasureLowerBound
 public import LeanOCO.Chapter03.MeasureSGD
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -34,18 +35,7 @@ theorem fresh_example {X : Ω → H} {Y : Ω → Z} {loss : H × Z → ℝ}
     (hfresh : IndepFun X Y P) (hi : Integrable loss ((P.map X).prod ν)) :
     Integrable (fun ω => loss (X ω, Y ω)) P ∧
     (∫ ω, ∫ z, loss (X ω, z) ∂ν ∂P) = ∫ ω, loss (X ω, Y ω) ∂P := by
-  have he := hfresh.map_prod_eq_prod_map_map hx.aemeasurable hy.aemeasurable
-  rw [hlaw] at he
-  have hj : Integrable loss (P.map (fun ω => (X ω, Y ω))) := by
-    rw [he]
-    exact hi
-  refine ⟨hj.comp_measurable (hx.prodMk hy), ?_⟩
-  calc
-    _ = ∫ h, ∫ z, loss (h, z) ∂ν ∂(P.map X) :=
-      (integral_map hx.aemeasurable hi.integral_prod_left.aestronglyMeasurable).symm
-    _ = ∫ p, loss p ∂((P.map X).prod ν) := (integral_prod loss hi).symm
-    _ = ∫ p, loss p ∂(P.map (fun ω => (X ω, Y ω))) := by rw [he]
-    _ = _ := integral_map (hx.prodMk hy).aemeasurable hj.aestronglyMeasurable
+  exact (LeanOptimization.OnlineToBatch.fresh_example hx hy hlaw hfresh hi).2
 
 /-- Lemma 4.1. The left side is the expectation over an independent
 uniform index and the entire run. No convexity or finite hypothesis
@@ -60,38 +50,13 @@ theorem random_iterate {T : ℕ} (hT : 0 < T) (loss : H × Z → ℝ)
       (∑ t ∈ range T, loss (u, Y t ω)) + R) :
     (∑ t ∈ range T, ∫ ω, ∫ z, loss (X t ω, z) ∂ν ∂P) / (T : ℝ) ≤
       (∫ z, loss (u, z) ∂ν) + R / T := by
-  have hf (t : ℕ) (ht : t < T) :=
-    fresh_example (hx t ht) (hy t ht) (hlaw t ht) (hfresh t ht) (hi t ht)
-  have hc (t : ℕ) (ht : t < T) : Integrable (fun z => loss (u, z)) (P.map (Y t)) := by
-    rw [hlaw t ht]
-    exact hu
-  have ia (t : ℕ) (ht : t ∈ range T) :
-      Integrable (fun ω => loss (X t ω, Y t ω)) P := (hf t (mem_range.mp ht)).1
-  have ib (t : ℕ) (ht : t ∈ range T) :
-      Integrable (fun ω => loss (u, Y t ω)) P :=
-    (hc t (mem_range.mp ht)).comp_measurable (hy t (mem_range.mp ht))
-  have hm := integral_mono_ae (integrable_finsetSum _ ia)
-    ((integrable_finsetSum _ ib).add (integrable_const R)) hr
-  have ha : (∑ t ∈ range T, ∫ ω, ∫ z, loss (X t ω, z) ∂ν ∂P) =
-      ∫ ω, ∑ t ∈ range T, loss (X t ω, Y t ω) ∂P := by
-    rw [integral_finsetSum _ ia]
-    exact sum_congr rfl fun t ht => (hf t (mem_range.mp ht)).2
-  have hb : (∫ ω, ∑ t ∈ range T, loss (u, Y t ω) ∂P) =
-      (T : ℝ) * (∫ z, loss (u, z) ∂ν) := by
-    rw [integral_finsetSum _ ib]
-    calc
-      _ = ∑ _t ∈ range T, ∫ z, loss (u, z) ∂ν := by
-        apply sum_congr rfl
-        intro t ht
-        have h := mem_range.mp ht
-        rw [← integral_map (hy t h).aemeasurable (hc t h).aestronglyMeasurable, hlaw t h]
-      _ = _ := by rw [sum_const, card_range, nsmul_eq_mul]
-  have hpos : 0 < (T : ℝ) := by positivity
-  rw [ha, div_le_iff₀ hpos, add_mul, div_mul_cancel₀ _ hpos.ne']
-  simp only [Pi.add_apply] at hm
-  rw [integral_add (integrable_finsetSum _ ib) (integrable_const R), hb,
-    integral_const, probReal_univ, one_smul] at hm
-  linarith only [hm]
+  have hpos : 0 < ∑ _t ∈ range T, (1 : ℝ) := by simpa using hT
+  have h := LeanOptimization.OnlineToBatch.random_iterate loss X Y u
+    (fun _ _ => zero_le_one) hpos hx hy hlaw hfresh hi hu (integrable_const R) (by
+      filter_upwards [hr] with ω hω
+      simp only [one_mul, sum_sub_distrib]
+      exact sub_le_iff_le_add'.mpr hω)
+  simpa using h
 
 end Generalization
 
@@ -125,49 +90,9 @@ theorem strongly_convex (run : IsOGDRun K T (ogdStrongRate α) x g)
       (∑ t ∈ range T, ‖g t‖ ^ 2 / (2 * α * ((t : ℝ) + 1))) ∧
     (∑ t ∈ range T, ‖g t‖ ^ 2 / (2 * α * ((t : ℝ) + 1))) ≤
       G ^ 2 / (2 * α) * (1 + Real.log T) := by
-  constructor
-  · let _ : Nonempty K := ⟨⟨x 0, run.start⟩⟩
-    apply sub_le_comm.mp
-    apply le_ciInf
-    intro z
-    let u : E := z.val
-    have hu : u ∈ K := z.property
-    let p : ℕ → ℝ := fun t => α * t * ‖x t - u‖ ^ 2 / 2
-    have step : ∀ t ∈ range T, f t (x t) - f t u ≤
-        p t - p (t+1) + ‖g t‖ ^ 2 / (2 * α * ((t : ℝ) + 1)) := by
-      intro t ht
-      have h := mem_range.mp ht
-      have hη : 0 < ogdStrongRate α t := by unfold ogdStrongRate; positivity
-      have hw : ogdStrongRate α t * (α * ((t : ℝ) + 1)) = 1 := by
-        unfold ogdStrongRate
-        field_simp
-      have hin := run.two_inner_le hK hu h (le_refl ‖g t‖) hη hw
-      have ht' := hsub t h u hu
-      rw [norm_sub_rev u (x t), show u - x t = -(x t - u) by abel, inner_neg_right] at ht'
-      have he : ‖g t‖ ^ 2 / (2 * α * ((t : ℝ) + 1)) =
-          ogdStrongRate α t * ‖g t‖ ^ 2 / 2 := by
-        unfold ogdStrongRate
-        field_simp
-      rw [he]
-      simp only [p, Nat.cast_succ]
-      linarith only [hin, ht']
-    have hs := sum_le_sum step
-    rw [sum_sub_distrib, sum_add_distrib, sum_range_sub' p] at hs
-    have hp : 0 ≤ p T := by unfold p; positivity
-    rw [show p 0 = 0 by simp [p], zero_sub] at hs
-    exact sub_le_comm.mp (hs.trans (add_le_of_nonpos_left (neg_nonpos.mpr hp)))
-  · calc
-      _ ≤ G ^ 2 / (2 * α) * (harmonic T : ℝ) := by
-        simp only [harmonic, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast, mul_sum]
-        simp only [Nat.cast_succ]
-        apply sum_le_sum
-        intro t ht
-        calc
-          _ ≤ G ^ 2 / (2 * α * ((t : ℝ) + 1)) :=
-            div_le_div_of_nonneg_right
-              (pow_le_pow_left₀ (norm_nonneg _) (hg t (mem_range.mp ht)) 2) (by positivity)
-          _ = _ := by field_simp
-      _ ≤ _ := mul_le_mul_of_nonneg_left (harmonic_le_one_add_log T) (by positivity)
+  refine ⟨LeanOptimization.regret_inf ⟨_, run.start⟩ ?_, LeanOptimization.observed_le_log hα hg⟩
+  intro u hu
+  exact run.projected.strong_observed hK hα hu (fun t ht => hsub t ht u hu)
 
 end Online
 

@@ -1,10 +1,12 @@
 # Optimization for Machine Learning in Lean
 
-[![Lean proofs](https://github.com/eladhazan/LeanOptML/actions/workflows/lean.yml/badge.svg)](https://github.com/eladhazan/LeanOptML/actions/workflows/lean.yml)
+[![Lean proofs](https://github.com/eladhazan/LeanOptML/actions/workflows/lean.yml/badge.svg?branch=leanoptimization-pilot)](https://github.com/eladhazan/LeanOptML/actions/workflows/lean.yml)
 
 [Browse the proofs](https://www.ehazan.com/LeanOptML/) · [Lecture notes and course materials](https://www.ehazan.com/optml/) · [LeanOCO](https://www.ehazan.com/LeanOCO/)
 
 A Lean 4 companion to Version 1.0 of Elad Hazan’s *Optimization for Machine Learning*. The [proof index](docs/Book.md) covers the numbered results and algorithms of Chapters 1–11. It gives the mathematical assumptions and the exact statement proved in each case.
+
+This pilot uses [LeanOptimization](https://github.com/eladhazan/LeanOptimization) for the Chapter 4 reductions, Chapter 5 mirror descent bounds and Chapter 6 matrix inequalities. The Lake manifest pins both the shared library and the corresponding LeanOCO pilot.
 
 ## Chapters
 
@@ -43,7 +45,7 @@ For Chapter 9, LeanOCO supplies the one-step descent estimate. [Lemmata’s open
 With Git, Bash and [elan](https://lean-lang.org/install/) installed, run
 
 ```sh
-git clone https://github.com/eladhazan/LeanOptML.git
+git clone --branch leanoptimization-pilot https://github.com/eladhazan/LeanOptML.git
 cd LeanOptML
 bash scripts/check.sh
 ```
@@ -52,7 +54,7 @@ The check builds the proofs, audits their axioms and replays the compiled module
 
 ## Dependencies
 
-The project imports [LeanOCO](https://github.com/eladhazan/LeanOCO/tree/47fa365237039ab40067498dd7e553219a6cb71f/LeanOCO) for the shared algorithms and proofs. It uses [Mathlib](https://github.com/leanprover-community/mathlib4) for analysis and [Sebastian Pokutta’s Frank–Wolfe calculus in Lemmata](https://github.com/ZIB-IOL/lemmata/blob/f6a79862b77d3a62cd086e99bfae23c05e3fbed8/lean/Lemmata/FrankWolfe/Proof/Calculus.lean) to obtain the quadratic upper model from a Lipschitz derivative.
+The project imports [LeanOCO](https://github.com/eladhazan/LeanOCO/tree/25920f0232a0329992a34546e2d2e04a9f38553e/LeanOCO) for the shared algorithms and proofs. It uses [Mathlib](https://github.com/leanprover-community/mathlib4) for analysis and [Sebastian Pokutta’s Frank–Wolfe calculus in Lemmata](https://github.com/ZIB-IOL/lemmata/blob/f6a79862b77d3a62cd086e99bfae23c05e3fbed8/lean/Lemmata/FrankWolfe/Proof/Calculus.lean) to obtain the quadratic upper model from a Lipschitz derivative.
 
 ### Using other optimization libraries
 

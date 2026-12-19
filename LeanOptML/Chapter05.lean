@@ -1,5 +1,6 @@
 module
 
+public import LeanOptimization.Regularization.Mirror
 public import LeanOCO.Chapter01.Majority
 public import LeanOCO.Chapter02.Projection
 public import LeanOCO.Chapter05.Equivalence
@@ -46,18 +47,7 @@ theorem projection_optimality {a b : E} (hK : Convex ℝ K) (ha : a ∈ K)
     (hd : HasGradientAt R (dR a) a)
     (hp : ∀ z ∈ K, bregman R dR a b ≤ bregman R dR z b) (hu : u ∈ K) :
     0 ≤ inner ℝ (dR a - dR b) (u - a) := by
-  let L := InnerProductSpace.toDual ℝ E (dR b)
-  let F : E → ℝ := fun w => R w - L w
-  have hm : IsMinOn F K a := by
-    intro w hw
-    have h := hp w hw
-    change R a - inner ℝ (dR b) a ≤ R w - inner ℝ (dR b) w
-    simp only [bregman, inner_sub_right] at h
-    linarith only [h]
-  have hg : HasGradientAt F (dR a - dR b) a := by
-    rw [hasGradientAt_iff_hasFDerivAt, map_sub]
-    exact hd.hasFDerivAt.sub L.hasFDerivAt
-  exact LeanOCO.Chapter02.first_order_optimality hK ha hm hg hu
+  exact LeanOptimization.stationary_of_gradient (v := dR) (b := b) hK ha hd hp hu
 
 /-- One step of the agile update, with a possibly nonsmooth comparator. -/
 theorem agile_step (run : IsAgileOMDRun K R dR η T x y g)
@@ -67,11 +57,8 @@ theorem agile_step (run : IsAgileOMDRun K R dR η T x y g)
       bregman R dR u (x t) - bregman R dR u (x (t+1)) -
         bregman R dR (x (t+1)) (x t) := by
   have hp := projection_optimality hK (run.mem (t+1) ht) hd (run.proj (t+1) ht) hu
-  rw [run.step t ht, inner_sub_left, inner_sub_left, real_inner_smul_left] at hp
-  have h3 := bregman_three_point R dR u (x (t+1)) (x t)
-  rw [inner_sub_left] at h3
-  rw [← neg_sub u (x (t+1)), inner_neg_right]
-  linarith only [hp, h3]
+  rw [run.step t ht] at hp
+  exact LeanOptimization.mirror_step R hp
 
 /-- Theorem 5.7. The local norm of the **actual displacement** is d t,
 and its dual bounds the pairing by G t times d t. The Taylor bound uses
@@ -87,32 +74,10 @@ theorem agile_regret (run : IsAgileOMDRun K R dR η T x y g)
     (hcurv : ∀ t < T, d t ^ 2 / 2 ≤ bregman R dR (x t) (x (t+1))) :
     ∑ t ∈ range T, (f t (x t) - f t u) ≤
       (R u - R (x 0)) / η + 2 * η * ∑ t ∈ range T, G t ^ 2 := by
-  let B := fun i => bregman R dR u (x i)
-  have hfirst : B 0 ≤ R u - R (x 0) := by
-    have h0 := Nat.zero_le T
-    have hp := projection_optimality hK (run.mem 0 h0) (hd 0 h0) (run.proj 0 h0) hu
-    rw [run.start, sub_zero] at hp
-    exact sub_le_self _ hp
-  have hlast : 0 ≤ B T := bregman_nonneg (hs T le_rfl _ hu)
-  have hstep (t : ℕ) (ht : t ∈ range T) :
-      η * (f t (x t) - f t u) ≤ B t - B (t+1) + 2 * η ^ 2 * G t ^ 2 := by
-    have h := mem_range.mp ht
-    have hpos := bregman_nonneg (hs t h.le _ (run.mem (t+1) h))
-    have hprev := agile_step run hK h (hd (t+1) h) (run.mem t h.le)
-    rw [← neg_sub (x t) (x (t+1)), inner_neg_right, bregman_self] at hprev
-    have hmove : η * inner ℝ (g t) (x t - x (t+1)) ≤ 2 * η ^ 2 * G t ^ 2 := by
-      linarith only [hprev, hpos, hcurv t h, mul_le_mul_of_nonneg_left (hpair t h) hη.le,
-        sq_nonneg (2 * η * G t - d t)]
-    have hu' := agile_step run hK h (hd (t+1) h) hu
-    have hf := mul_le_mul_of_nonneg_left (hsub t h) hη.le
-    rw [inner_sub_right] at hmove hu' hf
-    unfold B
-    linarith only [hu', hf, hmove, hpos]
-  have hsum := sum_le_sum hstep
-  rw [← mul_sum, sum_add_distrib, sum_range_sub' B, ← mul_sum] at hsum
-  apply le_of_mul_le_mul_left _ hη
-  rw [mul_add, mul_div_cancel₀ _ hη.ne']
-  linarith only [hsum, hfirst, hlast]
+  have r := LeanOptimization.MirrorRun.of_gradient (R := R) (v := dR) run.mem
+    run.start run.step run.proj hK hd
+  exact r.regret_reverse (R := R) hη hu (bregman_nonneg (hs T le_rfl _ hu))
+    hsub hpair hcurv (fun t ht => bregman_nonneg (hs t ht.le _ (run.mem (t+1) ht)))
 
 /-- The tuned bound following Theorem 5.7, with D the square root
 of the range of the regularizer and G a uniform dual bound. -/

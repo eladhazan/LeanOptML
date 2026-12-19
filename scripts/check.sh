@@ -6,7 +6,8 @@ lake env true
 mapfile -t roots < <(
   awk '/^(public )?import Mathlib[.]/ {print $NF}' \
     LeanOptML/*.lean .lake/packages/LeanOCO/LeanOCO/*.lean \
-    .lake/packages/LeanOCO/LeanOCO/Chapter*/*.lean | sort -u
+    .lake/packages/LeanOCO/LeanOCO/Chapter*/*.lean \
+    .lake/packages/LeanOptimization/LeanOptimization/*/*.lean | sort -u
 )
 lake exe cache get "${roots[@]}" \
   Mathlib.Analysis.InnerProductSpace.Continuous \
