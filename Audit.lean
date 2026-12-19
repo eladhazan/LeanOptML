@@ -13,7 +13,7 @@ run_cmd do
       unless extra.isEmpty do
         throwError "{name} depends on unexpected axioms {extra}"
       count := count + 1
-  if count < 100 then throwError "Incomplete LeanOptML API"
+  if count < 250 then throwError "Incomplete LeanOptML API"
   let shared : List Name := [
     ``LeanOCO.Chapter03.measure_expected_regret_lower_bound,
     ``LeanOCO.Chapter01.deterministic_lower_bound, ``LeanOCO.Chapter01.expert_guarantees,
@@ -60,3 +60,29 @@ run_cmd do
 #print axioms LeanOptML.Chapter08.acceleration
 #print axioms LeanOptML.Chapter09.conditionalGradient_rate_on
 #print axioms LeanOptML.Chapter09.completion_nonattainment
+
+#print axioms LeanOptML.Chapter10.least_squares_newton
+#print axioms LeanOptML.Chapter10.hessian_comparison_of_diagonal
+#print axioms LeanOptML.Chapter10.NewtonModel.local_distance
+#print axioms LeanOptML.Chapter10.good_of_error
+#print axioms LeanOptML.Chapter10.good_of_sandwich
+#print axioms LeanOptML.Chapter10.robustNewton_ceiling
+#print axioms LeanOptML.Chapter10.preconditioned_hessian_rate
+#print axioms LeanOptML.Chapter10.scaled_inverse_series
+#print axioms LeanOptML.Chapter10.singleEstimator_mean
+#print axioms LeanOptML.Chapter10.singleEstimator_integrable
+#print axioms LeanOptML.Chapter10.recursiveEstimator_mean
+#print axioms LeanOptML.Chapter10.batch_variance
+#print axioms LeanOptML.Chapter10.randomNewton_rate
+#print axioms LeanOptML.Chapter10.sampled_newton_rate
+#print axioms LeanOptML.Chapter11.fourier_expansion
+#print axioms LeanOptML.Chapter11.terms_card
+#print axioms LeanOptML.Chapter11.restricted_minimizer
+#print axioms LeanOptML.Chapter11.parity_obstruction
+#print axioms LeanOptML.Chapter11.penalized_convex
+#print axioms LeanOptML.Chapter11.sparse_recovery
+#print axioms LeanOptML.Chapter11.stable_of_sparse
+#print axioms LeanOptML.Chapter11.noisy_walsh_recovery
+#print axioms LeanOptML.Chapter11.coherence_probability
+#print axioms LeanOptML.Chapter11.harmonica_exists
+#print axioms LeanOptML.Chapter11.harmonica_probability

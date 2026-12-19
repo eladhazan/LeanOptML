@@ -2,7 +2,7 @@
 
 [![Lean proofs](https://github.com/eladhazan/LeanOptML/actions/workflows/lean.yml/badge.svg)](https://github.com/eladhazan/LeanOptML/actions/workflows/lean.yml)
 
-A Lean 4 companion to Elad Hazan’s *Optimization for Machine Learning*. The [proof index](docs/Book.md) covers the numbered results and algorithms of Chapters 1–9. It gives the mathematical assumptions and the exact statement proved in each case.
+A Lean 4 companion to Elad Hazan’s *Optimization for Machine Learning*. The [proof index](docs/Book.md) covers the numbered results and algorithms of Chapters 1–11. It gives the mathematical assumptions and the exact statement proved in each case.
 
 ## Chapters
 
@@ -17,6 +17,14 @@ A Lean 4 companion to Elad Hazan’s *Optimization for Machine Learning*. The [p
 | [7. Variance reduction](LeanOptML/Chapter07.lean) | [Projected epoch analysis](LeanOptML/Epoch.lean), [finite Azuma–Hoeffding bound](LeanOptML/Azuma.lean) and a shrinking ball with an explicit confidence guarantee |
 | [8. Nesterov acceleration](LeanOptML/Chapter08.lean) | Two coupled estimates, a fixed-length phase and the accelerated rate after restarts |
 | [9. The conditional gradient method](LeanOptML/Chapter09.lean) | Frank–Wolfe with clipped step sizes for every $H\ge 1$ and a matrix completion example |
+| [10. Second-order methods](LeanOptML/Chapter10.lean) | [Self-concordance](LeanOptML/Polarization.lean), [preconditioning](LeanOptML/Preconditioner.lean), [inverse estimators](LeanOptML/Inverse.lean) and [sampling error](LeanOptML/Batch.lean) |
+| [11. Hyperparameter optimization](LeanOptML/Chapter11.lean) | [Fourier inversion](LeanOptML/Fourier.lean), [random designs](LeanOptML/Coherence.lean), [LASSO](LeanOptML/Harmonica.lean) and [sparse recovery](LeanOptML/Sensing.lean) |
+
+## Two results from the final chapters
+
+[Robust Newton](LeanOptML/Chapter10.lean) uses the computable pairing of the gradient and the chosen direction. Every step gives either a fixed decrease or geometric contraction. The proof counts both kinds of steps even when they alternate. [The sampled method](LeanOptML/Sampled.lean) uses independent batches of recursive inverse estimates at each iterate.
+
+[Harmonica](LeanOptML/Chapter11.lean) optimizes a noiseless Boolean objective of degree at most $d$ with at most $k$ nonzero coefficients. For a dictionary of $N$ monomials, $T \ge 128 k^2 \ln(20 N^2)$ independent uniform samples suffice with probability at least $0.9$. On one good sample table, the guarantee holds for every $\epsilon>0$ with penalty $T\epsilon/(16k)$ for the sum of squared residuals. The proof bounds the objective error of the returned configuration. The [noisy background result](LeanOptML/Recovery.lean) uses a separate restricted-isometry hypothesis from the literature.
 
 ## The Polyak step
 

@@ -83,13 +83,13 @@ theorem batch_variance (R : E →ₗ[ℝ] E) (F : Ω → E) (hb : ∀ i, ‖R (F
   have e : ∑ t, Y (w t) = (n : ℝ) • R (batch F w - sampleMean F) := by
     unfold Y batch
     rw [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ,
-      map_sub, smul_sub, sampleMean, Fintype.card_fin, map_smul, smul_inv_smul₀ hn', map_sum]
+      map_sub, smul_sub, sampleMean (fun t => F (w t)), Fintype.card_fin, map_smul, smul_inv_smul₀ hn', map_sum]
   rw [e, norm_smul, Real.norm_of_nonneg (Nat.cast_nonneg _)]
 
 /-- The probability bound is stated as a count on the actual product sample
 space. Set p = δ/T to obtain the sample size in Section 10.4. -/
 theorem batch_accuracy (R : E →ₗ[ℝ] E) (F : Ω → E) {u : E}
-    {n : ℕ} {p l b : ℝ} (hn : 0 < n) (hp : 0 < p) (hl : 0 < l)
+    {n : ℕ} {p l b : ℝ} (hn : 0 < n) (_hp : 0 < p) (hl : 0 < l)
     (hb : ∀ i, ‖R (F i)‖ ≤ b*l)
     (hbias : ‖R (u - sampleMean F)‖ ≤ l / 4)
     (hs : 16 * b^2 ≤ p * n) :

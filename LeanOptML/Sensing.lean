@@ -80,7 +80,7 @@ theorem gain_of_coherence (hk : 0 < k)
   linarith only [he]
 
 /-- A direct sample bound for bounded orthogonal sign dictionaries. -/
-theorem noisy_recovery_probability [Fintype Ω] [Nonempty Ω] [Nonempty ι]
+theorem noisy_recovery_probability [DecidableEq ι] [Fintype Ω] [Nonempty Ω] [Nonempty ι]
     (X : Ω → ι → ℝ) (hu : ∀ a i, X a i * X a i = 1)
     (hz : ∀ i j, i ≠ j → ∑ a, X a i * X a j = 0)
     (hk : 0 < k)

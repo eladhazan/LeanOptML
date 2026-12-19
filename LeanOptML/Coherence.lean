@@ -69,7 +69,7 @@ private theorem upper_tail (f : Ω → ℝ) (hz : ∑ a, f a = 0)
 
 /-- All sample Gram entries off the diagonal are at most T/(8k) in
 absolute value, except on at most one tenth of the uniform sample space. -/
-theorem coherence_probability (X : Ω → ι → ℝ)
+theorem coherence_probability [DecidableEq ι] (X : Ω → ι → ℝ)
     (hb : ∀ a i, |X a i| ≤ 1)
     (hz : ∀ i j, i ≠ j → ∑ a, X a i * X a j = 0)
     (hk : 0 < k)

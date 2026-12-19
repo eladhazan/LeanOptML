@@ -50,7 +50,7 @@ theorem harmonica_probability (hk : 0 < k)
   apply Nat.cast_le.mpr
   apply card_le_card
   intro w hw
-  refine (@Finset.mem_filter _ _ _ _ _).mpr ⟨mem_univ _, ?_⟩
+  refine mem_filter.mpr ⟨mem_univ _, ?_⟩
   intro hcoh
   apply (mem_filter.mp hw).2
   intro a J hs hJ ε he z K x hfit htop hmin y

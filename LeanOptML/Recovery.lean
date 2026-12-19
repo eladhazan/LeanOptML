@@ -1,7 +1,7 @@
 module
 
 public import LeanOptML.RIP
-public import Mathlib.MeasureTheory.Measure.MeasureSpace
+public import Mathlib.MeasureTheory.Measure.Basic
 
 /-!
 # The recovery implication of Proposition 11.4
