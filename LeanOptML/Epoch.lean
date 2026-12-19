@@ -1,7 +1,7 @@
 module
 
 public import LeanOptML.Chapter03
-public import Mathlib.NumberTheory.Harmonic.Bounds
+public import LeanOptimization.VarianceReduction.Projected
 public import Mathlib.Analysis.Normed.Module.Convex
 
 /-!
@@ -153,78 +153,20 @@ theorem variation (hc : c ∈ K) {z : E} (hz : z ∈ epochSet K c D) (j : Fin m)
 theorem noise_bound (hD : 0 ≤ D) (hc : c ∈ K) (hgap : f c - f u ≤ α * D^2 / 2)
     {z : E} (hz : z ∈ epochSet K c D) (j : Fin m) :
     |noise g grad c u z j| ≤ 4 * L * D^2 := by
-  have hl := h.pos.trans_le h.le
-  have hh := (h.gradLip z hz.1 c hc).trans
-    (mul_le_mul_of_nonneg_left (epochSet_dist hz) hl.le)
-  have he : ‖grad z - estimate g grad c z j‖ ≤ L * D + L * D := by
-    rw [estimate, add_comm, ← sub_sub]
-    exact (norm_sub_le _ _).trans (add_le_add hh (h.variation hc hz j))
-  unfold noise
-  apply (abs_real_inner_le_norm _ _).trans
-  exact (mul_le_mul he (h.radius hD hc hgap hz) (norm_nonneg _) (by positivity)).trans_eq
-    (by ring)
+  have hL := h.pos.le.trans h.le
+  have hb := (h.gradLip z hz.1 c hc).trans (mul_le_mul_of_nonneg_left (epochSet_dist hz) hL)
+  rw [noise, estimate]
+  exact (LeanOptimization.VarianceReduction.noise_bound j (by positivity)
+    (h.variation hc hz j) hb (h.radius hD hc hgap hz)).trans_eq (by ring)
 
 theorem noise_width (hD : 0 ≤ D) (hc : c ∈ K) (hgap : f c - f u ≤ α * D^2 / 2)
     {z : E} (hz : z ∈ epochSet K c D) (j k : Fin m) :
     noise g grad c u z j - noise g grad c u z k ≤ 4 * L * D^2 := by
-  have hl := h.pos.trans_le h.le
-  unfold noise estimate
-  rw [← inner_sub_left,
-    show (grad z - (g j z - g j c + grad c)) - (grad z - (g k z - g k c + grad c)) =
-      (g k z - g k c) - (g j z - g j c) by abel]
-  have hw := (norm_sub_le _ _).trans (add_le_add (h.variation hc hz k) (h.variation hc hz j))
-  apply (real_inner_le_norm _ _).trans
-  exact (mul_le_mul hw (h.radius hD hc hgap hz) (norm_nonneg _) (by positivity)).trans_eq
-    (by ring)
+  have hL := h.pos.le.trans h.le
+  exact (LeanOptimization.VarianceReduction.noise_width j k (by positivity)
+    (h.variation hc hz) (h.radius hD hc hgap hz) grad).trans_eq (by ring)
 
 end EpochModel
-
-/-- The extra square in Pythagoras pays for the noise term. Only the
-fluctuation v is squared, leaving the full gradient b to telescope. -/
-private theorem shifted_projection {a y b v : E} {η w : ℝ} (hK : Convex ℝ K)
-    (hu : u ∈ K) (hp : IsProjection K (a - η • (v + b)) y)
-    (hη : 0 < η) (hw : η * w = 1) :
-    2 * inner ℝ (v + b) (a - u) ≤
-      w * (‖a-u‖^2 - ‖y-u‖^2) + η * ‖v‖^2 + 2 * inner ℝ b (a-y) := by
-  have hh := hp.pythagorean hK hu
-  rw [sub_right_comm a _ y, sub_right_comm a _ u,
-    norm_sub_sq_real (a-y), norm_sub_sq_real (a-u),
-    real_inner_smul_right, real_inner_smul_right,
-    real_inner_comm (v+b) (a-y), real_inner_comm (v+b) (a-u),
-    inner_add_left v b (a-y)] at hh
-  have hs := sq_nonneg ‖a-y-η • v‖
-  rw [norm_sub_sq_real (a-y), real_inner_smul_right, real_inner_comm v (a-y),
-    norm_smul, Real.norm_of_nonneg hη.le] at hs
-  apply le_of_mul_le_mul_left _ hη
-  rw [mul_add, mul_add, ← mul_assoc η w, hw]
-  linarith only [hh, hs]
-
-private theorem epoch_budget (ha : 0 < α) (hal : α ≤ L) (D : ℝ) (hT : 0 < T) :
-    α * D^2 / 2 + L / 2 * D^2 +
-      (∑ t ∈ range T, ogdStrongRate α t * (L * D)^2 / 2) ≤
-      2 * L^2 * D^2 * (1 + Real.log T) / α := by
-  have hl := ha.trans_le hal
-  have hj : 0 ≤ Real.log T :=
-    Real.log_nonneg (by exact_mod_cast (show 1 ≤ T from hT))
-  have hs : (∑ t ∈ range T, ogdStrongRate α t * (L * D)^2 / 2) ≤
-      (L * D)^2 / (2 * α) * (1 + Real.log T) := by
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left (harmonic_le_one_add_log T)
-      (show 0 ≤ (L * D)^2 / (2 * α) by positivity))
-    simp only [harmonic, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast, mul_sum]
-    simp only [Nat.cast_succ]
-    apply le_of_eq
-    apply sum_congr rfl
-    intro t _
-    unfold ogdStrongRate
-    field_simp
-  have hu : α * D^2 / 2 + L / 2 * D^2 ≤ (L * D)^2 / α := by
-    rw [le_div_iff₀ ha]
-    linarith only [mul_le_mul_of_nonneg_right hal (show 0 ≤ α * D^2 by positivity),
-      mul_le_mul_of_nonneg_right hal (show 0 ≤ L * D^2 by positivity)]
-  refine (add_le_add hu hs).trans ?_
-  field_simp
-  linarith only [show 0 ≤ D^2 * Real.log T by positivity,
-    show 0 ≤ D^2 by positivity]
 
 /-- Lemma 7.3 before concentration. The sum uses the pre-update points
 and the actual centered errors from the sampled components. -/
@@ -234,50 +176,18 @@ theorem epoch_pathwise (h : EpochModel K f g grad u α L) (hD : 0 ≤ D)
       (x t - ogdStrongRate α t • estimate g grad c (x t) (i t)) (x (t+1))) :
     f (sgdAverage T x) - f u ≤ 2 * L^2 * D^2 * (1 + Real.log T) / (α * T) +
       (∑ t ∈ range T, noise g grad c u (x t) (i t)) / T := by
-  have ha := h.pos
-  have hl := ha.trans_le h.le
-  have hu := h.contains hD hc hgap
   have hm : ∀ t ≤ T, x t ∈ epochSet K c D := by
-    intro t ht
-    cases t with
-    | zero => rw [hx]; exact epochSet_center hD hc
-    | succ t => exact (hr t ht).mem
-  let p : ℕ → ℝ := fun t => α * t * ‖x t - u‖^2 / 2 + inner ℝ (grad c) (x t - c)
-  have step : ∀ t ∈ range T, f (x t) - f u ≤
-      p t - p (t+1) + ogdStrongRate α t * (L * D)^2 / 2 +
-        noise g grad c u (x t) (i t) := by
-    intro t ht
-    have hh := mem_range.mp ht
-    have hz := hm t hh.le
-    have hη : 0 < ogdStrongRate α t := by unfold ogdStrongRate; positivity
-    have hw : ogdStrongRate α t * (α * ((t : ℝ) + 1)) = 1 := by
-      unfold ogdStrongRate
-      field_simp
-    have hp := shifted_projection (epochSet_convex h.convex.1 c D) hu
-      (show IsProjection (epochSet K c D)
-        (x t - ogdStrongRate α t • (g (i t) (x t) - g (i t) c + grad c))
-        (x (t+1)) from hr t hh) hη hw
-    have hv := mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (norm_nonneg _) (h.variation hc hz (i t)) 2) hη.le
-    have hh' := h.lower (x t) hz.1 u h.opt
-    rw [norm_sub_rev u (x t), show u - x t = -(x t - u) by abel, inner_neg_right] at hh'
-    rw [show x t - x (t+1) = (x t - c) - (x (t+1) - c) by abel,
-      inner_sub_right (grad c)] at hp
-    simp only [p, Nat.cast_succ, noise, inner_sub_left, estimate]
-    linarith only [hh', hp, hv]
-  have hs := sum_le_sum step
-  rw [sum_add_distrib, sum_add_distrib, sum_range_sub' p] at hs
-  have hc' : p 0 = 0 := by simp [p, hx]
-  have hp : p 0 - p T ≤ α * D^2 / 2 + L / 2 * D^2 := by
-    rw [hc']
-    unfold p
-    have hv := mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (norm_nonneg _) (epochSet_dist (hm T le_rfl)) 2) hl.le
-    linarith only [h.upper c hc (x T) (hm T le_rfl).1, h.minimum (x T) (hm T le_rfl).1,
-      hgap, hv, show 0 ≤ α * T * ‖x T - u‖^2 by positivity]
-  rw [div_mul_eq_div_div, ← add_div, le_div_iff₀ (by positivity), mul_comm (_ - _) (T : ℝ)]
-  apply (jensen_gap (x := x) h.convex hT (fun t ht => (hm t ht.le).1) u).trans
-  exact hs.trans (add_le_add ((add_le_add hp le_rfl).trans (epoch_budget ha h.le D hT)) le_rfl)
+    rintro (_ | t) ht
+    · rw [hx]
+      exact epochSet_center hD hc
+    · exact (hr t ht).mem
+  have hlast := hm T le_rfl
+  exact LeanOptimization.VarianceReduction.epoch_pathwise (i := i) (g := g) (grad := grad)
+    ⟨hm, fun t ht => (hr t ht).minimizes⟩ h.convex (epochSet_convex h.convex.1 c D)
+    (fun _ hz => hz.1) (h.contains hD hc hgap) h.pos h.le hT hx hgap
+    (h.minimum _ hlast.1) (epochSet_dist hlast) (h.upper c hc _ hlast.1)
+    (fun t ht => h.lower _ (hm t ht.le).1 u h.opt)
+    (fun t ht => h.variation hc (hm t ht.le) (i t))
 
 /-- Apply the deterministic estimate to the actual trajectory. -/
 theorem runEpoch_pathwise (h : EpochModel K f g grad u α L) (hD : 0 ≤ D)

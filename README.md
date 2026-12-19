@@ -6,7 +6,7 @@
 
 A Lean 4 companion to Version 1.0 of Elad Hazan’s *Optimization for Machine Learning*. The [proof index](docs/Book.md) covers the numbered results and algorithms of Chapters 1–11. It gives the mathematical assumptions and the exact statement proved in each case.
 
-This pilot uses [LeanOptimization](https://github.com/eladhazan/LeanOptimization) for the Chapter 4 reductions, Chapter 5 mirror descent bounds and Chapter 6 matrix inequalities. The Lake manifest pins both the shared library and the corresponding LeanOCO pilot.
+This pilot uses [LeanOptimization](https://github.com/eladhazan/LeanOptimization) for the first-order reductions, mirror descent, adaptive metrics, variance reduction, acceleration, conditional gradients and Newton estimates in Chapters 4–10. The Lake manifest pins both the shared library and the corresponding LeanOCO pilot.
 
 ## Chapters
 
@@ -38,7 +38,7 @@ The third term of the best-iterate guarantee in Theorem 2.4 is $4 G^2/(\alpha T)
 
 [LeanOCO](https://github.com/eladhazan/LeanOCO) is a pinned dependency. Where the statements match, this project imports the existing results directly. The new proofs reuse the same notions of projection, first-order models, conditional unbiasedness and online regret. Both AdaGrad theorems use the diameter in the appropriate norm. The bound with coefficient $3/2$ at that step size implies the coefficient 2 in the lecture notes.
 
-For Chapter 9, LeanOCO supplies the one-step descent estimate. [Lemmata’s open-loop recurrence](https://github.com/ZIB-IOL/lemmata/blob/f6a79862b77d3a62cd086e99bfae23c05e3fbed8/lean/Lemmata/FrankWolfe/Proof/Sequences.lean) gives the rate after the full steps. At $H=1$ the iterates coincide with those of LeanOCO.
+Chapter 9 retains the Lemmata iterates and uses the shared clipped schedule. The original proof uses [Lemmata’s open-loop recurrence](https://github.com/ZIB-IOL/lemmata/blob/f6a79862b77d3a62cd086e99bfae23c05e3fbed8/lean/Lemmata/FrankWolfe/Proof/Sequences.lean) after the full steps. At $H=1$ the iterates coincide with those of LeanOCO.
 
 ## Checking the proofs
 
@@ -54,7 +54,7 @@ The check builds the proofs, audits their axioms and replays the compiled module
 
 ## Dependencies
 
-The project imports [LeanOCO](https://github.com/eladhazan/LeanOCO/tree/25920f0232a0329992a34546e2d2e04a9f38553e/LeanOCO) for the shared algorithms and proofs. It uses [Mathlib](https://github.com/leanprover-community/mathlib4) for analysis and [Sebastian Pokutta’s Frank–Wolfe calculus in Lemmata](https://github.com/ZIB-IOL/lemmata/blob/f6a79862b77d3a62cd086e99bfae23c05e3fbed8/lean/Lemmata/FrankWolfe/Proof/Calculus.lean) to obtain the quadratic upper model from a Lipschitz derivative.
+The project imports [LeanOCO](https://github.com/eladhazan/LeanOCO/tree/4598bb716ba9a4b5db69e0592c26bba2a15b6fb1/LeanOCO) for the shared algorithms and proofs. It uses [Mathlib](https://github.com/leanprover-community/mathlib4) for analysis and [Sebastian Pokutta’s Frank–Wolfe calculus in Lemmata](https://github.com/ZIB-IOL/lemmata/blob/f6a79862b77d3a62cd086e99bfae23c05e3fbed8/lean/Lemmata/FrankWolfe/Proof/Calculus.lean) to obtain the quadratic upper model from a Lipschitz derivative.
 
 ### Using other optimization libraries
 

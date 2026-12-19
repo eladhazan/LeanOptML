@@ -1,5 +1,7 @@
 module
 
+public import LeanOptimization.SecondOrder.Local
+public import LeanOptimization.SecondOrder.Preconditioned
 public import LeanOptML.NewtonLocal
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -21,7 +23,7 @@ the proof. The two kinds of progress may occur in arbitrary order.
 
 namespace LeanOptML.Chapter10
 
-open Real
+open Real LeanOptimization
 open scoped Classical
 
 /-- Damping uses the available pairing of the gradient and direction. -/
@@ -30,23 +32,8 @@ noncomputable def damping (q : ℝ) : ℝ := min (1/8) (1/(64 * √q))
 /-- The trial step is short enough to invoke the local Taylor estimate. -/
 theorem short_step {q r : ℝ} (hq : 0 < q) (hr : r^2 ≤ 2*q) :
     0 < damping q ∧ damping q ≤ 1/8 ∧ damping q * r ≤ 1/4 := by
-  have hp := Real.sqrt_pos.mpr hq
-  have hη : 0 < damping q := by
-    unfold damping
-    exact lt_min (by norm_num) (by positivity)
-  have hc : damping q * √q ≤ 1/64 := by
-    have h : damping q ≤ 1/(64 * √q) := min_le_right _ _
-    rw [le_div_iff₀ (by positivity)] at h
-    linarith only [h]
-  have hs : (damping q * √q)^2 ≤ (1/64 : ℝ)^2 := by
-    have hn := mul_nonneg hη.le hp.le
-    nlinarith only [mul_nonneg (sub_nonneg.mpr hc)
-      (add_nonneg (by norm_num : (0:ℝ) ≤ 1/64) hn)]
-  rw [mul_pow, Real.sq_sqrt hq.le] at hs
-  have ht : (damping q * r)^2 ≤ 1/2048 := by
-    rw [mul_pow]
-    linarith only [hs, mul_le_mul_of_nonneg_left hr (sq_nonneg (damping q))]
-  exact ⟨hη, min_le_left _ _, by nlinarith only [ht, sq_nonneg (damping q * r - 1/4)]⟩
+  obtain ⟨hp,hs⟩ := Newton.conservative_policy.short hq hr
+  exact ⟨hp, min_le_left _ _, hs⟩
 
 /-- Lemma 10.6. A damped step decreases the gap by a fixed amount. -/
 theorem damped_decrease {q h h' : ℝ} (hq : 0 < q) (hd : 1/8 ≤ √q)
@@ -66,52 +53,28 @@ of at most one. A stopped trajectory at its minimum also satisfies this. -/
 def Progress (h h' : ℝ) : Prop :=
   h' ≤ h - 1/1024 ∨ (h ≤ 1 ∧ h' ≤ (63/64)*h)
 
+private theorem progress_iff {h h' : ℝ} :
+    Progress h h' ↔ Newton.Progress 1024 64 h h' := by
+  change _ ↔ h' ≤ h - 1/1024 ∨ (h ≤ 1 ∧ h' ≤ (1 - 1/64)*h)
+  rw [show (1:ℝ) - 1/64 = 63/64 by norm_num]
+  rfl
+
 /-- Count the damped steps and retain a geometric bound indexed by the
 number of constant-step iterations. -/
 theorem count_steps {h : ℕ → ℝ} {T : ℕ}
     (hn : ∀ t ≤ T, 0 ≤ h t) (hs : ∀ t < T, Progress (h t) (h (t+1))) :
     ∃ d s : ℕ, d + s = T ∧ h T ≤ h 0 - (d:ℝ)/1024 ∧
       (0 < s → h T ≤ exp (-(s:ℝ)/64)) := by
-  induction T with
-  | zero => exact ⟨0, 0, rfl, by simp, by simp⟩
-  | succ t ih =>
-    obtain ⟨d, s, hds, hb, he⟩ := ih
-      (fun j hj => hn j (Nat.le_succ_of_le hj))
-      (fun j hj => hs j (Nat.lt_succ_of_lt hj))
-    rcases hs t (Nat.lt_succ_self t) with hd | ⟨hu, hc⟩
-    · refine ⟨d+1, s, by omega, ?_, ?_⟩
-      · rw [Nat.cast_succ]
-        linarith only [hb, hd]
-      · intro hp
-        linarith only [he hp, hd]
-    · have hprev : h t ≤ exp (-(s:ℝ)/64) := by
-        rcases Nat.eq_zero_or_pos s with h0 | hp
-        · simpa [h0] using hu
-        · exact he hp
-      refine ⟨d, s+1, by omega, ?_, ?_⟩
-      · linarith only [hb, hc, hn t (Nat.le_succ t)]
-      · intro _
-        rw [Nat.cast_succ, show -((s:ℝ)+1)/64 = -1/64 + -(s:ℝ)/64 by ring, Real.exp_add]
-        have hr : (63:ℝ)/64 ≤ exp (-1/64) := by
-          linarith only [Real.add_one_le_exp (-1/64)]
-        exact hc.trans (mul_le_mul hr hprev (hn t (Nat.le_succ t)) (Real.exp_pos _).le)
+  exact Newton.count_steps (by norm_num) (by norm_num) hn
+    (fun t ht => progress_iff.mp (hs t ht))
 
 /-- The iteration bound holds even if the two cases alternate. -/
 theorem progress_rate {h : ℕ → ℝ} {T : ℕ} {ε : ℝ}
     (hn : ∀ t ≤ T, 0 ≤ h t) (hs : ∀ t < T, Progress (h t) (h (t+1)))
     (hε : 0 < ε) (h1 : ε ≤ 1)
     (hT : 1024 * h 0 + 64 * log (1/ε) ≤ (T:ℝ)) : h T ≤ ε := by
-  obtain ⟨d, s, hds, hd, he⟩ := count_steps hn hs
-  have hb : (d:ℝ) ≤ 1024 * h 0 := by linarith only [hd, hn T le_rfl]
-  have hc : (d:ℝ) + (s:ℝ) = (T:ℝ) := by exact_mod_cast hds
-  have hlog : 0 ≤ log (1 / ε) := Real.log_nonneg ((one_le_div hε).mpr h1)
-  rcases Nat.eq_zero_or_pos s with hz | hp
-  · rw [hz, Nat.cast_zero] at hc
-    linarith only [hd, hc, hT, hlog, hε]
-  refine (he hp).trans ?_
-  rw [Real.log_div one_ne_zero hε.ne', Real.log_one] at hT
-  exact (Real.exp_le_exp.mpr (show -(s:ℝ)/64 ≤ log ε by
-    linarith only [hT, hb, hc])).trans_eq (Real.exp_log hε)
+  exact Newton.progress_rate (by norm_num) (by norm_num) hn
+    (fun t ht => progress_iff.mp (hs t ht)) hε h1 hT
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {K : Set E} {f l : E → ℝ} {g : E → E} {H : E → E → ℝ}
@@ -162,61 +125,21 @@ theorem good_of_sandwich {A B J : E →ₗ[ℝ] E}
     (hlo : ∀ a, inner ℝ a (J a) / 2 ≤ inner ℝ a (B a))
     (hup : ∀ a, inner ℝ a (B a) ≤ 2 * inner ℝ a (J a)) :
     GoodDirection g H l x (B (g x)) := by
-  intro _
-  refine ⟨by rw [hl]; exact hlo _, ?_⟩
-  let z := A (B (g x))
-  have hpos (a : E) : 0 ≤ inner ℝ a (B a) := by
-    have h := hn (J a)
-    rw [hj] at h
-    linarith only [hlo a, h, sq_nonneg (H x (J a))]
-  have hh := hpos (z - (2:ℝ) • g x)
-  have hc : inner ℝ (g x) (B z) = inner ℝ z (B (g x)) := by
-    rw [hs, real_inner_comm]
-  simp only [map_sub, map_smul, inner_sub_left, inner_sub_right, real_inner_smul_left,
-    real_inner_smul_right, hc] at hh
-  have hz : J z = B (g x) := hi _
-  have hu := hup z
-  rw [hz] at hu
-  rw [hn]
-  change inner ℝ z (B (g x)) ≤ _
-  linarith only [hh, hu]
+  exact Newton.good_of_sandwich hn hl hi hj hs hlo hup
+
+private theorem localModel (m : NewtonModel K f g H l u) : Newton.LocalModel K f g H l u :=
+  ⟨m.minimum, fun _ hx => m.stationary hx, m.pos,
+   fun _ hx => m.small_gap hx, fun _ hx v _ => m.local_taylor hx v⟩
 
 theorem newton_step (m : NewtonModel K f g H l u) (hx : x ∈ K)
     (hw : GoodDirection g H l x w) :
     newtonStep g x w ∈ K ∧ Progress (f x - f u) (f (newtonStep g x w) - f u) := by
-  by_cases hz : g x = 0
-  · rw [newtonStep, ite_eq_left hz]
-    have he := le_antisymm (m.stationary hx hz) (m.minimum x hx)
-    exact ⟨hx, Or.inr (by simp [he])⟩
-  obtain ⟨hl, hv⟩ := hw hz
-  let q := inner ℝ (g x) w
-  have hp := m.pos x hx hz
-  have hq : 0 < q := lt_of_lt_of_le (by positivity : 0 < l x ^ 2 / 2) hl
-  obtain ⟨hη, h8, hstep⟩ := short_step hq hv
-  obtain ⟨hmem, ht⟩ := m.local_taylor hx w hη.le hstep
-  rw [newtonStep, ite_eq_right hz]
-  refine ⟨hmem, ?_⟩
-  change l x ^ 2 / 2 ≤ q at hl
-  change H x w ^ 2 ≤ 2*q at hv
-  change f (x - damping q • w) - f x ≤ -damping q * q + damping q ^ 2 * H x w ^ 2 at ht
-  change Progress (f x - f u) (f (x - damping q • w) - f u)
-  have hd : (f (x - damping q • w) - f u) - (f x - f u) ≤ -damping q * q / 2 := by
-    linarith only [ht, mul_le_mul_of_nonneg_left hv (sq_nonneg (damping q)),
-      mul_nonneg (mul_nonneg hη.le hq.le) (sub_nonneg.mpr h8), mul_nonneg hη.le hq.le]
-  rcases le_or_gt (1/8) (√q) with hbig | hsmall
-  · exact Or.inl (damped_decrease hq hbig hd)
-  · have hs : q ≤ 1/64 := by
-      have ha := Real.sqrt_nonneg q
-      nlinarith only [Real.sq_sqrt hq.le, mul_nonneg (sub_nonneg.mpr hsmall.le)
-        (add_nonneg (by norm_num : (0:ℝ) ≤ 1/8) ha)]
-    have hl' : l x ≤ 1/2 := by nlinarith only [hl, hs, sq_nonneg (l x - 1/2)]
-    have hg := m.small_gap hx hl'
-    have hη' : damping q = 1/8 := by
-      apply min_eq_left
-      rw [le_div_iff₀ (by positivity)]
-      linarith only [hsmall]
-    rw [hη'] at hd ⊢
-    exact Or.inr ⟨by linarith only [hg, hl, hs], by linarith only [hd, hg, hl]⟩
+  rw [newtonStep]
+  obtain ⟨hm, hp⟩ := (localModel m).progress Newton.conservative_policy hx (w := w) hw
+  refine ⟨hm, progress_iff.mpr ?_⟩
+  rcases hp with hd | hc
+  · exact Or.inl (hd.trans (sub_le_sub_left (by norm_num : (1:ℝ)/1024 ≤ 1/512) _))
+  · exact Or.inr hc
 
 /-- Robust Newton with the actual initial gap. The hypotheses on directions
 concern only the path up to time T. The first contracting step already counts. -/
@@ -225,16 +148,11 @@ theorem robustNewton_rate (m : NewtonModel K f g H l u) (hx : x ∈ K)
     (hε : 0 < ε) (h1 : ε ≤ 1)
     (hT : 1024 * (f x - f u) + 64 * log (1/ε) ≤ (T:ℝ)) :
     f (robustNewton g v x T) - f u ≤ ε := by
-  let a := robustNewton g v x
-  have mem (t : ℕ) (ht : t ≤ T) : a t ∈ K := by
-    induction t with
-    | zero => exact hx
-    | succ t ih =>
-      have ha := ih (by omega)
-      exact (newton_step m ha (hv t ht ha)).1
-  exact progress_rate (h := fun t => f (a t) - f u)
-    (fun t ht => sub_nonneg.mpr (m.minimum _ (mem t ht)))
-    (fun t ht => (newton_step m (mem t ht.le) (hv t ht (mem t ht.le))).2) hε h1 hT
+  -- The library proves the same guarantee with coefficient 512 on the initial gap.
+  refine (localModel m).rate Newton.conservative_policy (a := robustNewton g v x)
+    (v := fun t => v t (robustNewton g v x t)) hx (fun _ _ => rfl) hv hε h1 ?_
+  change 512 * (f x - f u) + 64 * log (1/ε) ≤ (T:ℝ)
+  linarith only [hT, m.minimum x hx]
 
 /-- Theorem 10.5. An upper bound M on the initial gap suffices.
 Compare the integer iteration count directly with the real threshold. -/
@@ -284,17 +202,8 @@ variable {solve : E → E} {P : E →ₗ[ℝ] E}
 theorem preconditioned_step (m : FixedModel K f g solve P u) (hx : x ∈ K)
     (hy : x - (1/2 : ℝ) • solve (g x) ∈ K) :
     f (x - (1/2 : ℝ) • solve (g x)) - f u ≤ (3/4) * (f x - f u) := by
-  have hinv := m.inverse x hx
-  have hq := m.positive ((u-x) + (2:ℝ) • solve (g x))
-  have hs : inner ℝ (P (u-x)) (solve (g x)) = inner ℝ (g x) (u-x) := by
-    rw [m.symmetric, hinv, real_inner_comm]
-  simp only [map_add, map_smul, inner_add_left, inner_add_right, real_inner_smul_left,
-    real_inner_smul_right, hinv, hs] at hq
-  have hu := m.upper x hx _ hy
-  rw [sub_right_comm x _ x, sub_self, zero_sub] at hu
-  simp only [map_neg, map_smul, hinv, inner_neg_left, inner_neg_right,
-    real_inner_smul_left, real_inner_smul_right] at hu
-  linarith only [hq, hu, m.lower x hx u m.opt]
+  exact Preconditioned.exact_step m.positive m.symmetric (m.inverse x hx)
+    (m.lower x hx u m.opt) (m.upper x hx _ hy) rfl
 
 /-- Lemma 10.7. The local model only has to hold on a set containing
 the initial point, the trajectory and the minimizer. -/
@@ -302,16 +211,12 @@ theorem preconditioned_rate (m : FixedModel K f g solve P u)
     (hm : ∀ t ≤ T, preconditioned solve g x t ∈ K) :
     f (preconditioned solve g x T) - f u ≤
       (f x - f u) * exp (-(T:ℝ)/8) := by
-  induction T with
-  | zero => simp [preconditioned]
-  | succ t ih =>
-    have prev := ih (fun i hi => hm i (Nat.le_succ_of_le hi))
-    have hx := hm t (Nat.le_succ t)
-    have h := preconditioned_step m hx (hm (t+1) le_rfl)
-    have hr : (3:ℝ)/4 ≤ exp (-1/8) := by
-      linarith only [Real.add_one_le_exp (-1/8)]
-    rw [Nat.cast_succ, show -((t:ℝ)+1)/8 = -1/8 + -(t:ℝ)/8 by ring, Real.exp_add,
-      ← mul_assoc, mul_comm (f x - f u), mul_assoc]
-    exact h.trans (mul_le_mul hr prev (sub_nonneg.mpr (m.minimum _ hx)) (Real.exp_pos _).le)
+  have h := Preconditioned.exact_exp_rate (a := preconditioned solve g x) (T := T)
+    (m.minimum _ (hm 0 (Nat.zero_le _))) (fun t ht =>
+      preconditioned_step m (hm t ht.le) (hm (t+1) ht))
+  simp only [preconditioned] at h
+  exact h.trans (mul_le_mul_of_nonneg_left
+    (Real.exp_le_exp.mpr (by linarith only [Nat.cast_nonneg (α := ℝ) T]))
+    (sub_nonneg.mpr (m.minimum _ (hm 0 (Nat.zero_le _)))))
 
 end LeanOptML.Chapter10

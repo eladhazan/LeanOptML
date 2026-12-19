@@ -1,5 +1,6 @@
 module
 
+public import LeanOptimization.SecondOrder.Preconditioned
 public import LeanOptML.Chapter10
 
 /-!
@@ -14,7 +15,7 @@ to the update in Algorithm 15.
 
 namespace LeanOptML.Chapter10
 
-open Set
+open Set LeanOptimization
 
 /-- A lower bound on the second derivative along a unit time interval
 gives the quadratic lower bound at its right endpoint. -/
@@ -22,27 +23,7 @@ theorem chord_lower {F G : ℝ → ℝ} {r : ℝ}
     (hF : ∀ t ∈ Icc (0:ℝ) 1, HasDerivAt F (G t) t)
     (hG : ∀ t ∈ Icc (0:ℝ) 1, ∃ c, HasDerivAt G c t ∧ r ≤ c) :
     F 0 + G 0 + r/2 ≤ F 1 := by
-  let A (t : ℝ) := G t - t * r
-  have ha : MonotoneOn A (Icc 0 1) := by
-    apply chord_monotone
-    intro t ht
-    obtain ⟨c, hc, hb⟩ := hG t ht
-    refine ⟨_, hc.sub ((hasDerivAt_id' t).mul_const r), ?_⟩
-    rw [one_mul]
-    exact sub_nonneg.mpr hb
-  let B (t : ℝ) := F t - t * G 0 - t^2 * (r/2)
-  have hb : MonotoneOn B (Icc 0 1) := by
-    apply chord_monotone
-    intro t ht
-    refine ⟨_, ((hF t ht).sub ((hasDerivAt_id' t).mul_const (G 0))).sub
-      (((hasDerivAt_id' t).pow 2).mul_const (r/2)), ?_⟩
-    have h := ha (left_mem_Icc.mpr zero_le_one) ht ht.1
-    simp only [A, zero_mul, sub_zero] at h
-    norm_num
-    linarith only [h]
-  have h := hb (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one) zero_le_one
-  simp [B] at h
-  linarith only [h]
+  exact Preconditioned.chord_lower hF hG
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {K : Set E} {f : E → ℝ} {g solve : E → E} {P : E →ₗ[ℝ] E}
@@ -63,31 +44,12 @@ theorem HessianComparison.models (h : HessianComparison K f g P)
     {y : E} (hx : x ∈ K) (hy : y ∈ K) :
     f x + inner ℝ (g x) (y-x) + inner ℝ (P (y-x)) (y-x) / 4 ≤ f y ∧
     f y ≤ f x + inner ℝ (g x) (y-x) + inner ℝ (P (y-x)) (y-x) := by
-  let w := y-x
-  let F (t : ℝ) := f (x + t • w)
-  let G (t : ℝ) := inner ℝ (g (x + t • w)) w
-  let q := inner ℝ (P w) w
-  have hy' : x + w = y := by unfold w; abel
-  have mem (t : ℝ) (ht : t ∈ Icc 0 1) : x + t • w ∈ K := by
-    have hxy := h.convex hx hy (sub_nonneg.mpr ht.2) ht.1 (sub_add_cancel 1 t)
-    rw [← hy', sub_smul, one_smul, smul_add] at hxy
-    rw [show x + t • w = x - t • x + (t • x + t • w) by abel]
-    exact hxy
-  have hd (t : ℝ) (ht : t ∈ Icc 0 1) : HasDerivAt F (G t) t := h.grad x w t (mem t ht)
-  have hl : F 0 + G 0 + (q / 2) / 2 ≤ F 1 := by
-    apply chord_lower hd
-    intro t ht
-    obtain ⟨c, hc, hb, _⟩ := h.hess x w t (mem t ht)
-    exact ⟨c, hc, hb⟩
-  have hu : -F 0 + -G 0 + (-(2 * q)) / 2 ≤ -F 1 := by
-    apply chord_lower (F := fun t => -F t) (G := fun t => -G t) (r := -(2*q))
-      (fun t ht => (hd t ht).neg)
-    intro t ht
-    obtain ⟨c, hc, _, hb⟩ := h.hess x w t (mem t ht)
-    exact ⟨-c, hc.neg, neg_le_neg hb⟩
-  simp only [F, G, q, zero_smul, add_zero, one_smul, hy'] at hl hu
-  unfold w at hl hu
-  constructor <;> linarith only [hl, hu]
+  obtain ⟨hl, hu⟩ := Preconditioned.models (grad := g) (P := P) (f := f)
+    (μ := 1/2) (L := 2) h.convex hx hy (h.grad x (y-x)) (by
+      intro t ht
+      obtain ⟨c, hc, hc₁, hc₂⟩ := h.hess _ _ t ht
+      exact ⟨c, hc, by linarith only [hc₁], hc₂⟩)
+  constructor <;> linarith only [hl,hu]
 
 /-- Lemma 10.7 starting from the Hessian inequalities themselves.
 It suffices for the inverse solve to be exact on gradients in K. -/

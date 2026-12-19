@@ -8,12 +8,12 @@ autoImplicit = false
 [[require]]
 name = "LeanOCO"
 git = "https://github.com/eladhazan/LeanOCO.git"
-rev = "25920f0232a0329992a34546e2d2e04a9f38553e"
+rev = "4598bb716ba9a4b5db69e0592c26bba2a15b6fb1"
 
 [[require]]
 name = "LeanOptimization"
 git = "https://github.com/eladhazan/LeanOptimization.git"
-rev = "00a0c420af4e06fca9ccf431fc93301a204ef459"
+rev = "dbf283b0422975945f40652cb4cf6588193acbf7"
 
 [[lean_lib]]
 name = "LeanOptML"

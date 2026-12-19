@@ -1,6 +1,7 @@
 module
 
 public import LeanOptML.Epoch
+public import LeanOptimization.VarianceReduction.Estimator
 public import LeanOptML.Azuma
 public import LeanOptML.Length
 public import Mathlib.Algebra.BigOperators.Fin
@@ -30,9 +31,11 @@ def IsMean (K : Set E) (g : Fin m → E → E) (grad : E → E) : Prop :=
 
 theorem centered (hg : IsMean K g grad) (hc : c ∈ K) {x : E} (hx : x ∈ K) (u : E) :
     ∑ j, noise g grad c u x j = 0 := by
-  unfold noise estimate
-  rw [← sum_inner, sum_sub_distrib, sum_add_distrib, sum_sub_distrib, hg x hx, hg c hc]
-  simp only [sum_const, card_univ, Fintype.card_fin, sub_add_cancel, sub_self, inner_zero_left]
+  have h : LeanOptimization.VarianceReduction.IsMean K g grad := by
+    intro y hy
+    rw [Fintype.card_fin]
+    exact hg y hy
+  exact h.centered hc hx u
 
 variable [NeZero m]
 
