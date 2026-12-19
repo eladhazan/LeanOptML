@@ -16,3 +16,7 @@ public import LeanOptML.Chapter09
 public import LeanOptML.Epoch
 public import LeanOptML.Azuma
 public import LeanOptML.Chapter07
+public import LeanOptML.Fourier
+public import LeanOptML.Coherence
+public import LeanOptML.Harmonica
+public import LeanOptML.Inverse
