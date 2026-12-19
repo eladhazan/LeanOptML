@@ -88,6 +88,7 @@ theorem random_iterate {T : ℕ} (hT : 0 < T) (loss : H × Z → ℝ)
       _ = _ := by rw [sum_const, card_range, nsmul_eq_mul]
   have hpos : 0 < (T : ℝ) := by positivity
   rw [ha, div_le_iff₀ hpos, add_mul, div_mul_cancel₀ _ hpos.ne']
+  simp only [Pi.add_apply] at hm
   rw [integral_add (integrable_finsetSum _ ib) (integrable_const R), hb,
     integral_const, probReal_univ, one_smul] at hm
   linarith only [hm]
@@ -157,7 +158,8 @@ theorem strongly_convex (run : IsOGDRun K T (ogdStrongRate α) x g)
     exact sub_le_comm.mp (hs.trans (add_le_of_nonpos_left (neg_nonpos.mpr hp)))
   · calc
       _ ≤ G ^ 2 / (2 * α) * (harmonic T : ℝ) := by
-        simp only [harmonic, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast, Nat.cast_succ, mul_sum]
+        simp only [harmonic, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast, mul_sum]
+        simp only [Nat.cast_succ]
         apply sum_le_sum
         intro t ht
         calc

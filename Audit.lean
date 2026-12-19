@@ -14,6 +14,16 @@ run_cmd do
         throwError "{name} depends on unexpected axioms {extra}"
       count := count + 1
   if count < 51 then throwError "Incomplete LeanOptML API"
+  let shared : List Name := [
+    ``LeanOCO.Chapter03.measure_expected_regret_lower_bound,
+    ``LeanOCO.Chapter01.deterministic_lower_bound, ``LeanOCO.Chapter01.expert_guarantees,
+    ``LeanOCO.Chapter01.weighted_majority, ``LeanOCO.Chapter01.rwm, ``LeanOCO.Chapter01.hedge]
+  for name in shared do
+    let axioms ← collectAxioms name
+    let extra := axioms.filter fun a => !allowed.contains a
+    unless extra.isEmpty do
+      throwError "{name} depends on unexpected axioms {extra}"
+  logInfo m!"Audited {shared.length} shared LeanOCO theorems."
   logInfo m!"Audited {count} public LeanOptML theorems."
 
 #print axioms LeanOptML.Chapter02.polyak_rates

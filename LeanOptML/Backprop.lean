@@ -67,9 +67,9 @@ private theorem bump_derivative {x : ℝ → R → ℝ} {h : R → ℝ} {r : ℝ
     ∀ j, HasDerivAt (fun z => bump (x z) i (r z) j) (bump h i v j) 0 := by
   intro j
   by_cases hj : j = i
-  · simp only [bump, if_pos hj]
+  · simp only [bump, ite_eq_left hj]
     exact (hx j).add hr
-  · simp only [bump, if_neg hj, add_zero]
+  · simp only [bump, ite_eq_right hj, add_zero]
     exact hx j
 
 theorem Op.forward_derivative (op : Op R) {x : ℝ → R → ℝ} {h : R → ℝ}
@@ -183,7 +183,7 @@ def instructions : List (Neuron R) → List (Op R)
 
 def network (ns : List (Neuron R)) (out : R) (loss : ℝ → ℝ) : List (Op R) :=
   instructions ns ++ [Op.unary out loss]
-
+omit [DecidableEq R] [Fintype R] in
 private theorem instruction_count (ns : List (Neuron R)) :
     (instructions ns).length ≤ 2 * edges ns := by
   induction ns with

@@ -23,7 +23,7 @@ variable {ι : Type*} [Fintype ι]
 
 section Matrices
 
-variable [DecidableEq ι] {S C P B H V : Matrix ι ι ℝ}
+variable {S C P B H V : Matrix ι ι ℝ}
 
 private theorem trace_sandwich (P M : Matrix ι ι ℝ) :
     (P * (M * M)).trace = (M * P * M).trace := by
@@ -31,7 +31,7 @@ private theorem trace_sandwich (P M : Matrix ι ι ℝ) :
 
 /-- Proposition 6.1. Take S = √A, C = √(A-B) and P = S⁺. Any positive
 semidefinite generalized inverse of S works, including in the singular case. -/
-theorem trace_increment (hs : S.PosSemidef) (hc : C.PosSemidef)
+theorem trace_increment [DecidableEq ι] (hs : S.PosSemidef) (hc : C.PosSemidef)
     (hp : P.PosSemidef) (hsp : S * P * S = S)
     (hb : B.PosSemidef) (he : S * S - C * C = B) :
     2 * C.trace + (P * B).trace ≤ 2 * S.trace := by
@@ -42,7 +42,7 @@ theorem trace_increment (hs : S.PosSemidef) (hc : C.PosSemidef)
     rw [mul_sub, mul_one, ← Matrix.mul_assoc, hsp, sub_self]
   have hcr : C * R = 0 := by
     have hz : Rᴴ * B * R = 0 - (C * R)ᴴ * (C * R) := by
-      rw [← he, mul_sub, sub_mul, conjTranspose_mul, hc.1.eq]
+      rw [← he, Matrix.mul_sub Rᴴ (S * S) (C * C), sub_mul, conjTranspose_mul, hc.1.eq]
       simp only [Matrix.mul_assoc, hsr, mul_zero]
     have hn := (hb.conjTranspose_mul_mul_same R).trace_nonneg
     rw [hz, trace_sub, trace_zero] at hn
@@ -77,7 +77,7 @@ theorem solved_cost (hs : S.PosSemidef) (hh : H.PosSemidef)
 
 /-- Proposition 6.2. The normalized root attains the minimum, whose
 value is tr(S)². If S = 0 then Lean's total inverse gives the zero optimizer. -/
-theorem trace_optimum (hs : S.PosSemidef) :
+theorem trace_optimum [DecidableEq ι] (hs : S.PosSemidef) :
     let M := (S.trace)⁻¹ • S
     M.PosSemidef ∧ M.trace ≤ 1 ∧
     (∃ W : Matrix ι ι ℝ, M * W = S ∧ (Wᴴ * M * W).trace = S.trace ^ 2) ∧
