@@ -24,6 +24,7 @@ open Finset MeasureTheory LeanOCO.Chapter02
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 variable {f : E → ℝ} {g : E → E} {α β D M η σ : ℝ} {T : ℕ}
 
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
 /-- A bound relative to the infimum implies the comparison used below. -/
 theorem initial_gap {a : E} (hb : BddBelow (Set.range f))
     (hm : f a - (⨅ z, f z) ≤ M) (y : E) : f a - f y ≤ M :=
@@ -58,6 +59,7 @@ theorem gd_stationarity {x : ℕ → E}
   rw [← mul_sum, sum_range_sub' (fun t => f (x t))] at ht
   linarith only [ht, mul_le_mul_of_nonneg_left (hgap (x T)) hb.le, mul_nonneg hM hb.le]
 
+omit [InnerProductSpace ℝ E] in
 /-- Pick a pre-update iterate of smallest squared gradient norm. -/
 theorem best_gradient (x : ℕ → E) (g : E → E) (hT : 0 < T) :
     ∃ i < T, ‖g (x i)‖ ^ 2 ≤ (∑ t ∈ range T, ‖g (x t)‖ ^ 2) / (T : ℝ) := by
@@ -95,11 +97,11 @@ private theorem balance {A : ℝ} (hM : 0 < M) (hb : 0 < β) (hσ : 0 < σ)
     rw [hr, sgdRate, Real.sq_sqrt (by positivity)]
   have he : β / 2 * η ^ 2 * (T * σ ^ 2) = M / 2 := by
     rw [hs]
-    field_simp <;> ring
+    field_simp
   have hp : η * T * Real.sqrt (M * β * σ ^ 2 / T) = M := by
     have hh : (η * T * Real.sqrt (M * β * σ ^ 2 / T)) ^ 2 = M ^ 2 := by
       rw [mul_pow, mul_pow, hs, Real.sq_sqrt (by positivity)]
-      field_simp <;> ring
+      field_simp
     have hh' := congrArg Real.sqrt hh
     rw [Real.sqrt_sq (by positivity), Real.sqrt_sq hM.le] at hh'
     exact hh'

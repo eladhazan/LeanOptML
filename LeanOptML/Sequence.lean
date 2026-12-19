@@ -192,4 +192,25 @@ theorem sequence_rates (hc : LowerModel f g 0) (ho : ∀ z, f u ≤ f z)
     rw [mul_assoc]
     exact hlast.trans (mul_le_mul (by linarith : b / 2 ≤ b) (hdist _ le_rfl) (hD T) hb.le)
 
+/-- Theorem 2.4, with the printed constant 4. Apply the general
+sequence result to Algorithm 1 with γ = 1. Once the algorithm reaches a
+minimizer the zero steps just pad the trajectory. The stronger constant
+3 for this particular trajectory is available in `polyak_rates`. -/
+theorem polyak_book_rates (hc : LowerModel f g 0) (ho : ∀ z, f u ≤ f z)
+    (x₀ : E) (ht : 0 < T) :
+    let p := polyak f g (f u) x₀
+    let m := f (bestIterate f p T) - f u
+    (∀ G : ℝ, 0 < G → (∀ t < T, ‖g (p t)‖ ≤ G) →
+      m ≤ G * ‖x₀ - u‖ / Real.sqrt T) ∧
+    (∀ β : ℝ, UpperModel f g β → 0 < β → m ≤ 2 * β * ‖x₀ - u‖ ^ 2 / T) ∧
+    (∀ α G : ℝ, LowerModel f g α → 0 < α → 0 < G → (∀ t < T, ‖g (p t)‖ ≤ G) →
+      m ≤ 4 * G ^ 2 / (α * T)) ∧
+    (∀ α β : ℝ, LowerModel f g α → UpperModel f g β → 0 < α → α ≤ β →
+      m ≤ β * ‖x₀ - u‖ ^ 2 * (1 - α / (4 * β)) ^ T) := by
+  have h := sequence_rates (x := polyak f g (f u) x₀) (γ := 1) hc ho ht
+    zero_lt_one le_rfl (fun t _ _ => by
+      rw [one_mul, polyak]
+      exact hc.polyak_progress ho _)
+  simpa only [one_mul, polyak] using h
+
 end LeanOptML.Chapter02

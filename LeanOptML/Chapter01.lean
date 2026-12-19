@@ -45,14 +45,14 @@ theorem roundedMean_eq (hl : ∀ e ∈ E, e.1 ≠ e.2) (l : List V) (x : V → �
   induction l generalizing x with
   | nil => rfl
   | cons i l ih =>
-    rw [roundedMean, ih, ih]
+    simp only [roundedMean, ih]
     simp only [cost, quadratic_eq, objective, mul_neg, ← neg_add, mul_sum, ← sum_add_distrib]
     apply congrArg Neg.neg
     refine sum_congr rfl ?_
     intro e he
     by_cases h : e.1 = i
     · have h' : e.2 ≠ i := fun hj => hl e he (h.trans hj.symm)
-      simp [h, h'] <;> ring
+      simp [h, h']; ring
     · by_cases h' : e.2 = i <;> simp [h, h'] <;> ring
 
 /-- Deterministic extraction by one endpoint comparison per coordinate. -/
@@ -92,7 +92,7 @@ theorem scaled_cost (x : V → ℝ) :
     unfold coefficients adjacency oriented
     split_ifs <;> norm_num
   have hconst : ((-2 * (E.card : ℤ) : ℤ) : ℝ) = -2 * (E.card : ℝ) := by
-    push_cast <;> ring
+    norm_num
   rw [intQuadratic, hconst, cost, quadratic]
   simp only [hc, mul_neg, neg_mul, sum_neg_distrib]
   ring
