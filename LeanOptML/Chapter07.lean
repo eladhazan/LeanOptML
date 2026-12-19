@@ -144,7 +144,6 @@ theorem anchors_mem (hK : Convex ℝ K) (hc : c ∈ K) (ha : 0 < α) (hh : 0 < H
   | zero => exact hc
   | succ k ih =>
     rw [epochGD]
-    dsimp only
     split
     · apply sgdAverage_mem hK hT
       intro t _

@@ -35,7 +35,7 @@ The numbering follows Chapters 1–9 of the lecture notes. Click a declaration t
 | 6.7 | [metric\_drift](../LeanOptML/Chapter06.lean#L147) | LeanOptML |
 | 6.8 | [diagonal\_adagrad](../LeanOptML/Chapter06.lean#L177) | LeanOptML |
 | 7.1 | [gd\_linear](../LeanOptML/Epoch.lean#L27) | LeanOptML |
-| 7.2 | [epochGD\_rate](../LeanOptML/Chapter07.lean#L158) | LeanOptML |
+| 7.2 | [epochGD\_rate](../LeanOptML/Chapter07.lean#L157) | LeanOptML |
 | 7.3 | [epoch\_contraction](../LeanOptML/Chapter07.lean#L64) | LeanOptML |
 | 8.1 | [acceleration](../LeanOptML/Chapter08.lean#L188) | LeanOptML |
 | 8.2 | [distance\_step](../LeanOptML/Chapter08.lean#L59) | LeanOptML |
