@@ -13,7 +13,7 @@ run_cmd do
       unless extra.isEmpty do
         throwError "{name} depends on unexpected axioms {extra}"
       count := count + 1
-  if count < 17 then throwError "Incomplete LeanOptML API"
+  if count < 40 then throwError "Incomplete LeanOptML API"
   logInfo m!"Audited {count} public LeanOptML theorems."
 
 #print axioms LeanOptML.Chapter02.polyak_rates
@@ -22,3 +22,9 @@ run_cmd do
 #print axioms LeanOptML.Chapter02.sequence_rates
 
 #print axioms LeanOptML.Chapter01.maxCut_reduction
+
+#print axioms LeanOptML.Chapter03.sgd_stationarity
+#print axioms LeanOptML.Chapter04.random_iterate
+#print axioms LeanOptML.Chapter05.agile_regret
+#print axioms LeanOptML.Chapter06.full_adagrad
+#print axioms LeanOptML.Chapter06.diagonal_adagrad
