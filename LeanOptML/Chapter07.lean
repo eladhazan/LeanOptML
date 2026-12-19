@@ -51,7 +51,7 @@ theorem adapted (g : Fin m → E → E) (grad : E → E) (c : E) (α : ℝ) (P :
     have he := ih (by omega) (fun j hj => hw j (by omega))
     have hj : draws w t = draws v t := by
       have h : t < T := by omega
-      simp only [draws, dif_pos h]
+      simp only [draws, dite_eq_left h]
       exact hw ⟨t,h⟩ (Nat.lt_succ_self _)
     simp only [ogd, he, hj]
 
@@ -134,7 +134,7 @@ theorem anchors_adapted {w v : Fin N → Fin T → Fin m} {k : ℕ}
   | succ k ih =>
     have h : k < N := by omega
     have he := ih h.le fun j hj => hw j (by omega)
-    simp only [epochGD, dif_pos h, he, hw ⟨k,h⟩ (Nat.lt_succ_self k)]
+    simp only [epochGD, dite_eq_left h, he, hw ⟨k,h⟩ (Nat.lt_succ_self k)]
 
 theorem anchors_mem (hK : Convex ℝ K) (hc : c ∈ K) (ha : 0 < α) (hh : 0 < H)
     (hproj : ∀ a ∈ K, ∀ D > 0, ∀ y, IsProjection (epochSet K a D) y (proj a D y))
@@ -167,7 +167,7 @@ theorem epochGD_rate (h : EpochModel K f g grad u α L) (hg : IsMean K g grad)
   have hp : 0 < δ / N := by positivity
   have hp1 : δ / N < 1 := by
     rw [div_lt_iff₀ hn0, one_mul]
-    exact hδ1.trans_le (by exact_mod_cast hn)
+    exact hδ1.trans_le (by exact_mod_cast (show 1 ≤ N from hn))
   have hT := (length_conditions ((one_le_div h.pos).mpr h.le) hp hp1 ht).1
   let a := fun k (w : Fin N → Fin T → Fin m) => epochGD g grad c α H proj w k
   let good := fun k w => f (a k w) - f u ≤ α * radius α H k ^ 2 / 2
@@ -203,7 +203,7 @@ theorem epochGD_rate (h : EpochModel K f g grad u α L) (hg : IsMean K g grad)
         nextCenter g grad (a t.val w) α (proj (a t.val w) (radius α H t.val)) i := by
       unfold a at prev ⊢
       rw [epochGD]
-      simp only [dif_pos t.isLt, prev, Fin.eta, Function.update_self]
+      simp only [dite_eq_left t.isLt, prev, Fin.eta, Function.update_self]
     have he : α * radius α H (t.val+1) ^ 2 / 2 = α * radius α H t.val ^ 2 / 4 := by
       rw [radius, div_pow, Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
       ring

@@ -147,7 +147,7 @@ private theorem quarter {q h j B : ℝ} (hb : 0 < β) (hq : 0 < q)
   calc
     _ ≤ q / β * β * (β * B / q ^ 2) + B / (2 * (q / β)) :=
       he.trans (add_le_add (mul_le_mul_of_nonneg_left hstart (by positivity)) le_rfl)
-    _ = _ := by field_simp <;> ring
+    _ = _ := by field_simp; ring
 
 private theorem four_pow (r : ℕ) : (4 : ℝ) ^ r = ((2 : ℝ) ^ r) ^ 2 := by
   rw [← pow_mul, Nat.mul_comm, pow_mul]

@@ -106,9 +106,9 @@ theorem azuma {T m : ℕ} [NeZero m] (z : ℕ → (Fin T → Fin m) → Fin m �
         intro t ht
         have htn := mem_range.mp ht
         have htT := htn.trans hn
-        simp only [X, dif_pos htT]
+        simp only [X, dite_eq_left htT]
         rw [ha t htT (Function.update w j i) w (fun k hk => hpre k (hk.trans htn)), hpre ⟨t, htT⟩ htn]
-      · simp only [X, dif_pos hn]
+      · simp only [X, dite_eq_left hn]
         rw [ha n hn (Function.update w j i) w hpre]
         change z n w (Function.update w j i j) = _
         rw [Function.update_self]
@@ -165,7 +165,7 @@ theorem azuma {T m : ℕ} [NeZero m] (z : ℕ → (Fin T → Fin m) → Fin m �
 
 /-- Count the first failed epoch on a finite product. The one-epoch
 bound is needed only for histories where the invariant still holds. -/
-theorem epoch_union {N : ℕ} {W : Type*} [Fintype W] [Nonempty W]
+theorem epoch_union {N : ℕ} {W : Type} [Fintype W] [Nonempty W]
     (good : ℕ → (Fin N → W) → Prop) [∀ t, DecidablePred (good t)]
     {p : ℝ} (hp : 0 ≤ p) (h0 : ∀ w, good 0 w)
     (_ha : ∀ t < N, ∀ w v : Fin N → W, (∀ j : Fin N, j.val < t → w j = v j) →
@@ -174,7 +174,7 @@ theorem epoch_union {N : ℕ} {W : Type*} [Fintype W] [Nonempty W]
       ((univ.filter (fun i : W => ¬ good (t.val+1) (Function.update w t i))).card : ℝ) ≤
         p * Fintype.card W) :
     ((univ.filter (fun w => ¬ good N w)).card : ℝ) ≤ N * p * Fintype.card (Fin N → W) := by
-  have count {Y : Type*} [Fintype Y] (q : Y → Prop) [DecidablePred q] :
+  have count {Y : Type} [Fintype Y] (q : Y → Prop) [DecidablePred q] :
       (∑ i, if q i then (0 : ℝ) else 1) = ((univ.filter (fun i => ¬ q i)).card : ℝ) := by
     calc
       _ = ∑ i ∈ univ.filter (fun i => ¬ q i), (1 : ℝ) := by

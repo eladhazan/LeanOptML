@@ -45,7 +45,7 @@ theorem length_conditions (hk : 1 ≤ κ) (hp : 0 < p) (hp1 : p < 1)
       linarith only [h, h2, hκ]
     have he : 16 * κ^2 * ((T : ℝ) / (2^6 * κ^2)) = (T : ℝ) / 4 := by
       field_simp
-      <;> ring
+      ring
     linarith only [mul_le_mul_of_nonneg_left hx (show (0:ℝ) ≤ 16 * κ^2 by positivity),
       he, ht, ht0.le]
   · have h := log_le_log (show 0 < (1:ℝ)/p by positivity)
@@ -70,7 +70,10 @@ theorem error_budget (ha : 0 < α) (hl : α ≤ L) (hp : 0 < p) (hp1 : p < 1)
   have hs' : 4 * L * √(2 * log (1 / p) / T) ≤ α / 8 := by
     rw [le_div_iff₀ (by positivity)] at hs
     linarith
-  linarith only [mul_le_mul_of_nonneg_right hdet (sq_nonneg D),
-    mul_le_mul_of_nonneg_right hs' (sq_nonneg D)]
+  calc
+    _ = (2 * L^2 * (1 + log T) / (α * T) +
+        4 * L * √(2 * log (1 / p) / T)) * D^2 := by ring
+    _ ≤ (α / 8 + α / 8) * D^2 := mul_le_mul_of_nonneg_right (add_le_add hdet hs') (sq_nonneg D)
+    _ = _ := by ring
 
 end LeanOptML.Chapter07

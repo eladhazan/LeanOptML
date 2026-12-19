@@ -2,18 +2,21 @@
 
 [![Lean proofs](https://github.com/eladhazan/LeanOptML/actions/workflows/lean.yml/badge.svg)](https://github.com/eladhazan/LeanOptML/actions/workflows/lean.yml)
 
-A Lean 4 companion to Elad Hazan’s *Optimization for Machine Learning*. The [proof index](docs/Book.md) covers the numbered results and algorithms of Chapters 1–6. It gives the mathematical assumptions and the exact statement proved in each case.
+A Lean 4 companion to Elad Hazan’s *Optimization for Machine Learning*. The [proof index](docs/Book.md) covers the numbered results and algorithms of Chapters 1–9. It gives the mathematical assumptions and the exact statement proved in each case.
 
 ## Chapters
 
 | Chapter | Main results |
 | --- | --- |
-| [1. Introduction](LeanOptML/Chapter01.lean) | The MAX-CUT reduction, independent rounding and exact attainment on the box |
+| [1. Introduction](LeanOptML/Chapter01.lean) | [Additive hardness](LeanOptML/MaxCut.lean) for smooth quadratic minimization, deterministic rounding and exact attainment on the box |
 | [2. Optimization and analysis](LeanOptML/Chapter02.lean) | Projection, optimality and the [general distance recurrence](LeanOptML/Sequence.lean) |
 | [3. Stochastic gradient descent](LeanOptML/Chapter03.lean) | [Backpropagation](LeanOptML/Backprop.lean), smooth descent and stationarity in expectation for SGD |
 | [4. Generalization and nonsmooth optimization](LeanOptML/Chapter04.lean) | Online-to-batch conversion, upper and lower regret bounds and stochastic optimization |
 | [5. Regularization](LeanOptML/Chapter05.lean) | Prediction with expert advice, linearized RFTL and a local mirror descent bound |
 | [6. Adaptive regularization](LeanOptML/Chapter06.lean) | Matrix inequalities, full and diagonal AdaGrad with singular metrics |
+| [7. Variance reduction](LeanOptML/Chapter07.lean) | [Projected epoch analysis](LeanOptML/Epoch.lean), [finite Azuma–Hoeffding bound](LeanOptML/Azuma.lean) and a shrinking ball with an explicit confidence guarantee |
+| [8. Nesterov acceleration](LeanOptML/Chapter08.lean) | Two coupled estimates, a fixed-length phase and the accelerated rate after restarts |
+| [9. The conditional gradient method](LeanOptML/Chapter09.lean) | Frank–Wolfe with clipped step sizes for every $H\ge 1$ and a matrix completion example |
 
 ## The Polyak step
 
@@ -22,6 +25,8 @@ The third term of the best-iterate guarantee in Theorem 2.4 is $4 G^2/(\alpha T)
 ## Sharing the proofs
 
 [LeanOCO](https://github.com/eladhazan/LeanOCO) is a pinned dependency. Where the statements match, this project imports the existing results directly. The new proofs reuse the same notions of projection, first-order models, conditional unbiasedness and online regret. Both AdaGrad theorems use the diameter in the appropriate norm. The bound with coefficient $3/2$ at that step size implies the coefficient 2 in the lecture notes.
+
+For Chapter 9, LeanOCO supplies the one-step descent estimate. [Lemmata’s open-loop recurrence](https://github.com/ZIB-IOL/lemmata/blob/f6a79862b77d3a62cd086e99bfae23c05e3fbed8/lean/Lemmata/FrankWolfe/Proof/Sequences.lean) gives the rate after the full steps. At $H=1$ the iterates coincide with those of LeanOCO.
 
 ## Checking the proofs
 

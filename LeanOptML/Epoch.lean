@@ -223,8 +223,8 @@ private theorem epoch_budget (ha : 0 < α) (hal : α ≤ L) (D : ℝ) (hT : 0 < 
       mul_le_mul_of_nonneg_right hal (show 0 ≤ L * D^2 by positivity)]
   refine (add_le_add hu hs).trans ?_
   field_simp
-  linarith only [show 0 ≤ L^2 * D^2 * Real.log T by positivity,
-    show 0 ≤ L^2 * D^2 by positivity]
+  linarith only [show 0 ≤ D^2 * Real.log T by positivity,
+    show 0 ≤ D^2 by positivity]
 
 /-- Lemma 7.3 before concentration. The sum uses the pre-update points
 and the actual centered errors from the sampled components. -/

@@ -5,7 +5,7 @@ public import LeanOCO.Chapter14.MaxCut
 /-!
 # Chapter 1. Minimizing a quadratic on a box
 
-The MAX-CUT reduction of Lemma 1.1 uses one ordered pair per undirected
+The exact MAX-CUT reduction underlying Lemma 1.1 uses one ordered pair per undirected
 edge. The quadratic in these notes is the negative of the one maximized
 in LeanOCO. We use its negative adjacency matrix, edge expansion and
 deterministic rounding algorithm. We also check the expected value of
@@ -23,7 +23,7 @@ open Finset LeanOCO.Chapter14.MaxCut
 
 variable {V : Type*} [DecidableEq V] [Fintype V] (E : Finset (V × V))
 
-/-- The objective in (1.3) and (1.4), with negative adjacency matrix. -/
+/-- The negative cut objective used before normalizing the uncut fraction. -/
 noncomputable def cost (x : V → ℝ) : ℝ :=
   -quadratic (2 * E.card) (adjacency E) x
 
@@ -64,7 +64,7 @@ theorem round_le (hl : ∀ e ∈ E, e.1 ≠ e.2) {x : V → ℝ} (hx : InBox x) 
   rw [cost_vertex, cost, quadratic_eq]
   exact neg_le_neg h
 
-/-- Lemma 1.1. The minimum over the whole box is attained at a sign
+/-- Exact reduction. The minimum over the whole box is attained at a sign
 vector, and its value is the negative of the maximum cut size. -/
 theorem box_minimum (hl : ∀ e ∈ E, e.1 ≠ e.2) :
     ∃ s : V → Bool, IsGreatest (Set.range (cutSize E)) (cutSize E s) ∧
