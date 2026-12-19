@@ -13,7 +13,7 @@ run_cmd do
       unless extra.isEmpty do
         throwError "{name} depends on unexpected axioms {extra}"
       count := count + 1
-  if count < 51 then throwError "Incomplete LeanOptML API"
+  if count < 100 then throwError "Incomplete LeanOptML API"
   let shared : List Name := [
     ``LeanOCO.Chapter03.measure_expected_regret_lower_bound,
     ``LeanOCO.Chapter01.deterministic_lower_bound, ``LeanOCO.Chapter01.expert_guarantees,
@@ -49,3 +49,14 @@ run_cmd do
 #print axioms LeanOCO.Chapter01.weighted_majority
 #print axioms LeanOCO.Chapter01.rwm
 #print axioms LeanOCO.Chapter01.hedge
+
+#print axioms LeanOptML.Chapter01.additive_hardness_transfer
+#print axioms LeanOptML.Chapter01.uncut_regular
+#print axioms LeanOptML.Chapter01.additive_maxCut
+#print axioms LeanOptML.Chapter07.gd_linear
+#print axioms LeanOptML.Chapter07.azuma
+#print axioms LeanOptML.Chapter07.epoch_contraction
+#print axioms LeanOptML.Chapter07.epochGD_rate
+#print axioms LeanOptML.Chapter08.acceleration
+#print axioms LeanOptML.Chapter09.conditionalGradient_rate_on
+#print axioms LeanOptML.Chapter09.completion_nonattainment

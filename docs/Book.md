@@ -1,10 +1,10 @@
 # Optimization for Machine Learning · Proof index
 
-The numbering follows Chapters 1–6 of the lecture notes. Click a declaration to open its proof or definition. Links to LeanOCO use the revision fixed in the [Lake configuration](../lakefile.toml). The notes use one-based round numbers for several algorithms whose Lean trajectories start at zero.
+The numbering follows Chapters 1–9 of the lecture notes. Click a declaration to open its proof or definition. Links to LeanOCO use the revision fixed in the [Lake configuration](../lakefile.toml). The notes use one-based round numbers for several algorithms whose Lean trajectories start at zero.
 
 | Number | Lean declaration | Source |
 | --- | --- | --- |
-| 1.1 | [maxCut\_reduction](../LeanOptML/Chapter01.lean#L103) | LeanOptML |
+| 1.1 | [additive\_hardness\_transfer](../LeanOptML/MaxCut.lean#L209) | LeanOptML |
 | 2.1 | [projection\_distance](../LeanOptML/Chapter02.lean#L26) | LeanOptML |
 | 2.2 | [optimality](../LeanOptML/Chapter02.lean#L31) | LeanOptML |
 | 2.3 | [strong\_comparisons](../LeanOptML/Chapter02.lean#L47) | LeanOptML |
@@ -34,6 +34,13 @@ The numbering follows Chapters 1–6 of the lecture notes. Click a declaration t
 | 6.6 | [full\_energy](../LeanOptML/Chapter06.lean#L136) | LeanOptML |
 | 6.7 | [metric\_drift](../LeanOptML/Chapter06.lean#L147) | LeanOptML |
 | 6.8 | [diagonal\_adagrad](../LeanOptML/Chapter06.lean#L177) | LeanOptML |
+| 7.1 | [gd\_linear](../LeanOptML/Epoch.lean#L27) | LeanOptML |
+| 7.2 | [epochGD\_rate](../LeanOptML/Chapter07.lean#L157) | LeanOptML |
+| 7.3 | [epoch\_contraction](../LeanOptML/Chapter07.lean#L64) | LeanOptML |
+| 8.1 | [acceleration](../LeanOptML/Chapter08.lean#L188) | LeanOptML |
+| 8.2 | [distance\_step](../LeanOptML/Chapter08.lean#L59) | LeanOptML |
+| 8.3 | [coupled\_step](../LeanOptML/Chapter08.lean#L76) | LeanOptML |
+| 9.1 | [conditionalGradient\_rate\_on](../LeanOptML/Chapter09.lean#L99) | LeanOptML |
 | Algorithm 1 | [polyak](https://github.com/eladhazan/LeanOCO/blob/47fa365237039ab40067498dd7e553219a6cb71f/LeanOCO/Chapter02/Polyak.lean#L100) | LeanOCO |
 | Algorithm 2 | [gd\_stationarity](../LeanOptML/Chapter03.lean#L45) | LeanOptML |
 | Algorithm 3 | [sgd\_stationarity](../LeanOptML/Chapter03.lean#L119) | LeanOptML |
@@ -44,14 +51,20 @@ The numbering follows Chapters 1–6 of the lecture notes. Click a declaration t
 | Algorithm 8 | [IsAgileOMDRun](https://github.com/eladhazan/LeanOCO/blob/47fa365237039ab40067498dd7e553219a6cb71f/LeanOCO/Chapter05/MirrorDescent.lean#L25) | LeanOCO |
 | Algorithm 9 | [fullAdaGrad](https://github.com/eladhazan/LeanOCO/blob/47fa365237039ab40067498dd7e553219a6cb71f/LeanOCO/Chapter05/Full.lean#L80) | LeanOCO |
 | Algorithm 10 | [diagAdaGrad](https://github.com/eladhazan/LeanOCO/blob/47fa365237039ab40067498dd7e553219a6cb71f/LeanOCO/Chapter05/Diagonal.lean#L130) | LeanOCO |
+| Algorithm 11 | [epochGD](../LeanOptML/Chapter07.lean#L120) | LeanOptML |
+| Algorithm 12 | [phase](../LeanOptML/Chapter08.lean#L40) | LeanOptML |
+| Algorithm 13 | [conditionalGradient](../LeanOptML/Chapter09.lean#L77) | LeanOptML |
 
 ## Reading the statements
 
-- **Chapter 1.** Each undirected edge is stored once. The proof gives the integer quadratic instance, the exact threshold equivalence and equality of the optimal values, with both randomized and deterministic rounding. The known NP-hardness of MAX-CUT and the underlying bit-cost model are external inputs.
+- **Chapter 1.** Each undirected edge is stored once. The proof checks the [range and regularity](../LeanOptML/MaxCut.lean#L140) of the normalized fraction of uncut edges, its rational coefficients and its exact minimum. An [additive error of 1/40](../LeanOptML/MaxCut.lean#L170) gives a cut of size at least 19/20 of the optimum. The hardness result takes Håstad’s MAX-CUT bound and closure of the algorithm class under the reduction as external inputs. The [exact reduction](../LeanOptML/Chapter01.lean#L103) also remains available.
 - **Chapter 2.** The two parts of Lemma 2.3 use [strong convexity](../LeanOptML/Chapter02.lean#L47) and [smoothness](../LeanOptML/Chapter02.lean#L53). The [supporting inequality](../LeanOptML/StrongConvexity.lean#L25) is derived from Mathlib strong convexity. The general recurrence of Lemma 2.5 only needs to hold while the current gap is positive.
 - **Chapter 3.** Backpropagation uses a register program of weighted accumulations and differentiable scalar operations. Arithmetic, register access and scalar derivatives have unit cost. The [empirical loss result](../LeanOptML/Backprop.lean#L210) sums the visits over all examples. Lemma 3.3 also gives the [strongly convex bound](../LeanOptML/Chapter03.lean#L83). Theorem 3.4 bounds the expected average of squared gradient norms before each update, which equals the expectation at an independent uniform index. The stochastic model states measurability and integrability conditions explicitly and tests unbiasedness against the current gradient.
 - **Chapter 4.** For Lemma 4.1 an independent uniform index averages the risks of the predictions, including repeated predictions. The fresh-example identity uses product integration. Theorem 4.3 uses the one-dimensional instance of the random-sign lower bound, which suffices for the worst-case claim.
 - **Chapter 5.** The prediction and expert guarantees are reused directly. Algorithm 8 has an [agile version](https://github.com/eladhazan/LeanOCO/blob/47fa365237039ab40067498dd7e553219a6cb71f/LeanOCO/Chapter05/MirrorDescent.lean#L25) and a [lazy version](https://github.com/eladhazan/LeanOCO/blob/47fa365237039ab40067498dd7e553219a6cb71f/LeanOCO/Chapter05/Bregman.lean#L120). The latter is equivalent to linearized RFTL. Theorem 5.7 takes the local dual pairing and the lower bound on the reverse divergence as hypotheses. It requires a gradient of the regularizer at the plays and allows a boundary comparator.
 - **Chapter 6.** The matrix lemmas use positive semidefinite roots. A linear solve expresses the range condition for a singular matrix. The [cost identity](../LeanOptML/Chapter06.lean#L66) shows why the choice of solution does not matter. The two benchmark minima concern the gradients observed by the run. The bounds with positive diameter apply to nontrivial domains. Regret on a singleton is zero.
+- **Chapter 7.** An [epoch](../LeanOptML/Epoch.lean#L61) projects onto the intersection of the constraint set and the current ball. The full gradient is the empirical mean. [The deterministic estimate](../LeanOptML/Epoch.lean#L231) allows a boundary optimum. The [concentration proof](../LeanOptML/Azuma.lean#L77) counts uniform sample sequences. A [union bound](../LeanOptML/Azuma.lean#L168) allows each new center to depend on earlier samples. [The length estimate](../LeanOptML/Length.lean#L55) shows that $C=2048$ suffices. The epoch count condition is $H/2^N\le\epsilon$. The arithmetic cost in the text assumes the stated gradient and projection costs.
+- **Chapter 8.** Each phase starts the gradient sequence at the preceding average and resets the other sequence to the original point. The [phase bound](../LeanOptML/Chapter08.lean#L113) and the [restart induction](../LeanOptML/Chapter08.lean#L157) give the final rate at the end of each phase.
+- **Chapter 9.** The rate applies after the first update with the two model inequalities on the constraint set. The [clipped recurrence](../LeanOptML/Chapter09.lean#L36) works for every $H\ge 1$. For $H=1$ the [steps agree](../LeanOptML/Chapter09.lean#L82) with LeanOCO’s. The [matrix completion example](../LeanOptML/Chapter09.lean#L142) uses the determinant condition for a two-by-two matrix.
 
-Exercises, bibliographic claims, and unnumbered examples lie outside this index. The build replays the Lean declarations and audits their axioms. The PDF prose itself is not machine-checked.
+The index covers the numbered results and algorithms. Exercises, bibliographic claims and general cost models are outside its scope. The build replays the Lean declarations and audits their axioms. The PDF prose itself is not machine-checked.
