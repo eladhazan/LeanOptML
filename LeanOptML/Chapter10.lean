@@ -213,7 +213,7 @@ theorem newton_step (m : NewtonModel K f g H l u) (hx : x ∈ K)
       apply min_eq_left
       rw [le_div_iff₀ (by positivity)]
       linarith only [hsmall]
-    rw [hη'] at hd
+    rw [hη'] at hd ⊢
     exact Or.inr ⟨by linarith only [hg, hl, hs], by linarith only [hd, hg, hl]⟩
 
 /-- Theorem 10.5. The hypotheses on directions concern only the actual

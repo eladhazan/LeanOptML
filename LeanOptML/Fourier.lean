@@ -110,7 +110,6 @@ theorem fourier_expansion (f : Cube n → ℝ) : ∃! a, ∀ x, series a x = f x
     rw [series_twice, mul_div_cancel_left₀ _ (by positivity)]
   · intro a ha
     funext x
-    change a x = series f x / 2^n
     rw [← funext ha, series_twice, mul_div_cancel_left₀ _ (by positivity)]
 
 /-- Assumption 11.2 with an explicit mean squared tolerance. -/

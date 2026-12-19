@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Tactic.Linarith
@@ -204,7 +205,6 @@ theorem singleEstimator_absolute (hc : ∀ x, sampleMean (fun i => ‖D i x‖) 
     rw [smul_eq_mul, ← mul_sum, mul_left_comm (p j), mul_inv_cancel_left₀ (hp j).ne']
     exact hb j
 
-
 section Scaled
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -253,6 +253,7 @@ theorem PositiveBound.local_contraction (ht : PositiveBound T r)
   rw [← real_inner_self_eq_norm_sq] at h
   simp only [inner_sub_left, inner_sub_right, real_inner_smul_left,
     real_inner_smul_right, real_inner_comm (T x) x, real_inner_self_eq_norm_sq] at h
+  rw [norm_smul, Real.norm_of_nonneg hr] at h
   apply le_of_sq_le_sq _ (mul_nonneg hr (hp x))
   rw [mul_pow, hρ, hρ, mul_left_comm (r^2)]
   apply mul_le_mul_of_nonneg_left _ hL
@@ -286,7 +287,6 @@ theorem singleEstimator_integrable (hz : ∀ i, PositiveBound (Z i) 1)
     Summable (fun j => p j * sampleMean (fun w => ‖singleEstimator Z g p j w‖)) :=
   singleEstimator_absolute (sample_contraction hz hm ht) (by positivity)
     (by linarith only [hr1]) g hp
-
 
 /-- Second moment of Qⱼ on any column. Summing over the columns of the
 identity gives the Frobenius estimate from §10.4. -/
@@ -322,6 +322,63 @@ theorem recursiveEstimator_local (hm : ∀ x, sampleMean (fun i => Z i x) = T x)
     {b v : F} (hv : b = v - T v) (j : ℕ) :
     ρ (v - sampleMean (recursiveEstimator Z b j)) ≤ r^(j+1) * ρ v :=
   recursiveEstimator_bias hm hv ρ hr (ht.local_contraction hr hr1 hL ρ hp hρ) j
+
+omit [Fintype ι] [Nonempty ι] in
+/-- Each recursive sample has local norm at most (j+1) times the Newton
+decrement. First bound its ordinary norm, then convert both ends. -/
+theorem recursiveEstimator_local_norm (hz : ∀ i, PositiveBound (Z i) 1)
+    (ht : PositiveBound T r) (hr1 : r ≤ 1) {L : ℝ} (hL : 0 ≤ L)
+    (ρ : F → ℝ) (hp : ∀ x, 0 ≤ ρ x)
+    (hρ : ∀ x, ρ x ^ 2 = L * (‖x‖^2 - inner ℝ (T x) x))
+    {b v : F} (hv : b = v - T v) (j : ℕ) (w : Fin j → ι) :
+    ρ (recursiveEstimator Z b j w) ≤ ((j : ℝ) + 1) * ρ v := by
+  have ht1 : PositiveBound T 1 :=
+    ⟨ht.symm, ht.lower, fun x =>
+      (ht.upper x).trans (mul_le_mul_of_nonneg_right hr1 (sq_nonneg _))⟩
+  have hb : L * ‖b‖^2 ≤ ρ v ^ 2 := by
+    rw [hρ, hv, norm_sub_sq_real, real_inner_comm (T v) v]
+    apply mul_le_mul_of_nonneg_left _ hL
+    linarith only [ht1.unit v]
+  have hnorm (i : ι) (x : F) : ‖Z i x‖ ≤ ‖x‖ := by
+    simpa only [one_mul] using (hz i).norm zero_le_one x
+  have ha := recursiveEstimator_norm hnorm b j w
+  apply le_of_sq_le_sq _ (mul_nonneg (show (0:ℝ) ≤ (j:ℝ) + 1 by positivity) (hp v))
+  rw [hρ, mul_pow]
+  calc
+    _ ≤ L * ‖recursiveEstimator Z b j w‖^2 :=
+      mul_le_mul_of_nonneg_left (sub_le_self _ (ht.lower _)) hL
+    _ ≤ L * (((j : ℝ) + 1) * ‖b‖)^2 :=
+      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) ha 2) hL
+    _ ≤ _ := by
+      rw [mul_pow, mul_left_comm L]
+      exact mul_le_mul_of_nonneg_left hb (sq_nonneg _)
+
+
+/-- Lemma 10.8 in the scaling of the estimators. On a real Hilbert space,
+μI ≤ A ≤ I implies convergence in operator norm for any 0 < μ ≤ 1. -/
+theorem scaled_inverse_series [CompleteSpace F] (A : F →L[ℝ] F)
+    {μ : ℝ} (hμ : 0 < μ) (hμ1 : μ ≤ 1)
+    (hs : ∀ x y, inner ℝ (A x) y = inner ℝ (A y) x)
+    (hlo : ∀ x, μ * ‖x‖^2 ≤ inner ℝ (A x) x)
+    (hhi : ∀ x, inner ℝ (A x) x ≤ ‖x‖^2) :
+    Summable (fun n : ℕ => (1 - A)^n) ∧
+    A * (∑' n : ℕ, (1 - A)^n) = 1 ∧ (∑' n : ℕ, (1 - A)^n) * A = 1 := by
+  have ht : PositiveBound (1 - A).toLinearMap (1 - μ) := by
+    constructor
+    · intro x y
+      change inner ℝ (x - A x) y = inner ℝ (y - A y) x
+      rw [inner_sub_left, inner_sub_left, hs x y, real_inner_comm x y]
+    · intro x
+      change 0 ≤ inner ℝ (x - A x) x
+      rw [inner_sub_left, real_inner_self_eq_norm_sq]
+      exact sub_nonneg.mpr (hhi x)
+    · intro x
+      change inner ℝ (x - A x) x ≤ _
+      rw [inner_sub_left, real_inner_self_eq_norm_sq]
+      linarith only [hlo x]
+  have hr := sub_nonneg.mpr hμ1
+  apply inverse_series
+  exact lt_of_le_of_lt ((1 - A).opNorm_le_bound hr (ht.norm hr)) (by linarith only [hμ])
 
 end Scaled
 end LeanOptML.Chapter10

@@ -50,7 +50,7 @@ private theorem from_unit {M : ℝ}
   have hx' := norm_pos_iff.mpr hx
   have hy' := norm_pos_iff.mpr hy
   have h := hu _ _ (unit_scale hx) (unit_scale hy)
-  simp only [map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul, abs_mul,
+  simp only [map_smul, smul_apply, smul_eq_mul, abs_mul,
     abs_of_pos (inv_pos.mpr hx'), abs_of_pos (inv_pos.mpr hy')] at h
   field_simp at h
   linarith only [h]
@@ -58,7 +58,7 @@ private theorem from_unit {M : ℝ}
 private theorem split_cubic (cyclic : ∀ a b c, T a b c = T b c a) (x y : E) :
     4 * |T x y y| ≤ |T y (x+y) (x+y)| + |T y (x-y) (x-y)| := by
   have he : T y (x+y) (x+y) - T y (x-y) (x-y) = 4 * T x y y := by
-    simp only [map_add, map_sub, ContinuousLinearMap.add_apply, ContinuousLinearMap.sub_apply]
+    simp only [map_add, map_sub, add_apply, sub_apply]
     linarith only [cyclic y x y, cyclic y y x]
   have h := abs_sub (T y (x+y) (x+y)) (T y (x-y) (x-y))
   rw [he, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)] at h
@@ -133,7 +133,7 @@ theorem cubic_polarization (cyclic : ∀ a b c, T a b c = T b c a)
   have hscale : |T y (x+y) (x+y)| = |T y z z| * ‖x+y‖ ^ 2 := by
     have hp' := norm_pos_iff.mpr hz
     unfold z
-    simp only [map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul, abs_mul,
+    simp only [map_smul, smul_apply, smul_eq_mul, abs_mul,
       abs_of_pos (inv_pos.mpr hp')]
     field_simp
   have heq : |T y z z| = M := by

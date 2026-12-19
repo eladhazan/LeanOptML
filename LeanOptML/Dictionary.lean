@@ -84,7 +84,7 @@ theorem truncated_invariant (z : Terms n d → ℝ) {x y : Cube n}
       intro i hi
       have hh := h i (mem_biUnion.mpr ⟨S, hs, hi⟩)
       simp only [signAt, hh]
-    rw [hw]
+    exact congrArg (fun c : ℝ => c * truncate K z S) hw
   · simp [truncate, hs]
 
 /-- A minimizer found by exhaustive search on the active coordinates is a

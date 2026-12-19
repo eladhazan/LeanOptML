@@ -29,3 +29,9 @@ public import LeanOptML.LassoExistence
 public import LeanOptML.RandomNewton
 public import LeanOptML.Dictionary
 public import LeanOptML.Polarization
+public import LeanOptML.Sampled
+public import LeanOptML.Remarks
+public import LeanOptML.RIP
+public import LeanOptML.Recovery
+public import LeanOptML.Preconditioner
+public import LeanOptML.LeastSquares
