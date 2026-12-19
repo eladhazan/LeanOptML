@@ -6,10 +6,10 @@ public import LeanOCO.Chapter14.MaxCut
 # Chapter 1. Minimizing a quadratic on a box
 
 The exact MAX-CUT reduction underlying Lemma 1.1 uses one ordered pair per undirected
-edge. The quadratic in these notes is the negative of the one maximized
-in LeanOCO. We use its negative adjacency matrix, edge expansion and
-deterministic rounding algorithm. We also check the expected value of
-the independent rounding in the notes.
+edge. This file minimizes the negative cut objective. The normalized
+uncut fraction in Lemma 1.1 is treated in MaxCut.lean. We reuse the
+adjacency expansion and deterministic rounding algorithm of LeanOCO.
+We also check the expected value of independent rounding.
 
 The final decision equivalence gives the reduction with integer data.
 The NP-hardness of MAX-CUT and the bit-cost model are external inputs.

@@ -66,6 +66,7 @@ run_cmd do
 #print axioms LeanOptML.Chapter10.NewtonModel.local_distance
 #print axioms LeanOptML.Chapter10.good_of_error
 #print axioms LeanOptML.Chapter10.good_of_sandwich
+#print axioms LeanOptML.Chapter10.robustNewton_bound
 #print axioms LeanOptML.Chapter10.robustNewton_ceiling
 #print axioms LeanOptML.Chapter10.preconditioned_hessian_rate
 #print axioms LeanOptML.Chapter10.scaled_inverse_series

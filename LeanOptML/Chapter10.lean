@@ -100,13 +100,15 @@ theorem count_steps {h : ℕ → ℝ} {T : ℕ}
 theorem progress_rate {h : ℕ → ℝ} {T : ℕ} {ε : ℝ}
     (hn : ∀ t ≤ T, 0 ≤ h t) (hs : ∀ t < T, Progress (h t) (h (t+1)))
     (hε : 0 < ε) (h1 : ε ≤ 1)
-    (hT : 1024 * h 0 + 1 + 64 * log (1/ε) ≤ (T:ℝ)) : h T ≤ ε := by
+    (hT : 1024 * h 0 + 64 * log (1/ε) ≤ (T:ℝ)) : h T ≤ ε := by
   obtain ⟨d, s, hds, hd, he⟩ := count_steps hn hs
   have hb : (d:ℝ) ≤ 1024 * h 0 := by linarith only [hd, hn T le_rfl]
   have hc : (d:ℝ) + (s:ℝ) = (T:ℝ) := by exact_mod_cast hds
   have hlog : 0 ≤ log (1 / ε) := Real.log_nonneg ((one_le_div hε).mpr h1)
-  have hp : (0:ℝ) < s := by linarith only [hT, hb, hc, hlog]
-  refine (he (by exact_mod_cast hp)).trans ?_
+  rcases Nat.eq_zero_or_pos s with hz | hp
+  · rw [hz, Nat.cast_zero] at hc
+    linarith only [hd, hc, hT, hlog, hε]
+  refine (he hp).trans ?_
   rw [Real.log_div one_ne_zero hε.ne', Real.log_one] at hT
   exact (Real.exp_le_exp.mpr (show -(s:ℝ)/64 ≤ log ε by
     linarith only [hT, hb, hc])).trans_eq (Real.exp_log hε)
@@ -216,12 +218,12 @@ theorem newton_step (m : NewtonModel K f g H l u) (hx : x ∈ K)
     rw [hη'] at hd ⊢
     exact Or.inr ⟨by linarith only [hg, hl, hs], by linarith only [hd, hg, hl]⟩
 
-/-- Theorem 10.5. The hypotheses on directions concern only the actual
-path up to time T. The real-valued budget allows rounding both counts up. -/
+/-- Robust Newton with the actual initial gap. The hypotheses on directions
+concern only the path up to time T. The first contracting step already counts. -/
 theorem robustNewton_rate (m : NewtonModel K f g H l u) (hx : x ∈ K)
     (hv : ∀ t < T, let a := robustNewton g v x t; a ∈ K → GoodDirection g H l a (v t a))
     (hε : 0 < ε) (h1 : ε ≤ 1)
-    (hT : 1024 * (f x - f u) + 1 + 64 * log (1/ε) ≤ (T:ℝ)) :
+    (hT : 1024 * (f x - f u) + 64 * log (1/ε) ≤ (T:ℝ)) :
     f (robustNewton g v x T) - f u ≤ ε := by
   let a := robustNewton g v x
   have mem (t : ℕ) (ht : t ≤ T) : a t ∈ K := by
@@ -234,8 +236,16 @@ theorem robustNewton_rate (m : NewtonModel K f g H l u) (hx : x ∈ K)
     (fun t ht => sub_nonneg.mpr (m.minimum _ (mem t ht)))
     (fun t ht => (newton_step m (mem t ht.le) (hv t ht (mem t ht.le))).2) hε h1 hT
 
-/-- In particular, the two rounded counts of Theorem 10.5 suffice
-when only an upper bound M on the initial gap is known. -/
+/-- Theorem 10.5. An upper bound M on the initial gap suffices.
+Compare the integer iteration count directly with the real threshold. -/
+theorem robustNewton_bound (m : NewtonModel K f g H l u) (hx : x ∈ K)
+    (hv : ∀ t < T, let a := robustNewton g v x t; a ∈ K → GoodDirection g H l a (v t a))
+    (hε : 0 < ε) (h1 : ε < 1) {M : ℝ} (hM : f x - f u ≤ M)
+    (hT : 1024 * M + 64 * log (1/ε) ≤ (T:ℝ)) :
+    f (robustNewton g v x T) - f u ≤ ε :=
+  robustNewton_rate m hx hv hε h1.le (by linarith only [hM, hT])
+
+/-- Compatibility with the rounded bound in earlier versions of the notes. -/
 theorem robustNewton_ceiling (m : NewtonModel K f g H l u) (hx : x ∈ K)
     (hv : ∀ t < T, let a := robustNewton g v x t; a ∈ K → GoodDirection g H l a (v t a))
     (hε : 0 < ε) (h1 : ε ≤ 1) {M : ℝ} (hM : f x - f u ≤ M)

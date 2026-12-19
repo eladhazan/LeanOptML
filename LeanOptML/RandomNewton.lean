@@ -53,12 +53,17 @@ theorem randomNewton_rate (m : NewtonModel K f g H l u) (hx : x ∈ K)
       ((univ.filter (fun i : W => ¬ GoodDirection g H l a (v t a i))).card : ℝ) ≤
         δ / T * Fintype.card W)
     (hδ : 0 < δ) (hε : 0 < ε) (h1 : ε ≤ 1)
-    (hT : 1024 * (f x - f u) + 1 + 64 * Real.log (1/ε) ≤ (T:ℝ)) :
+    (hT : 1024 * (f x - f u) + 64 * Real.log (1/ε) ≤ (T:ℝ)) :
     ((univ.filter (fun w : Fin T → W => ε < f (randomNewton g v x w T) - f u)).card : ℝ) ≤
       δ * Fintype.card (Fin T → W) := by
-  have ht0 : 0 < (T : ℝ) := by
+  rcases Nat.eq_zero_or_pos T with hz | hp
+  · subst T
+    rw [Nat.cast_zero] at hT
     have hl := Real.log_nonneg ((one_le_div hε).mpr h1)
-    linarith only [hT, hl, m.minimum _ hx]
+    have he : ¬ ε < f x - f u := by linarith only [hT, hl, hε]
+    simpa [randomNewton, robustNewton, he] using
+      (show (0 : ℝ) ≤ δ * Fintype.card (Fin 0 → W) by positivity)
+  have ht0 : 0 < (T : ℝ) := by exact_mod_cast hp
   let a := fun t (w : Fin T → W) => randomNewton g v x w t
   let good := fun n (w : Fin T → W) =>
     ∀ t < n, a t w ∈ K → GoodDirection g H l (a t w) (v t (a t w) (draws w t))

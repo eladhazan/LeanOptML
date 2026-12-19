@@ -95,15 +95,13 @@ theorem sampled_newton_rate (m : NewtonModel K f g H l u)
     (s : Samples K g H l D L r) (hx : x ∈ K)
     (hδ : 0 < δ) (hε : 0 < ε) (h1 : ε ≤ 1)
     (hj : r^(j+1) ≤ 1/4) (hn : 16 * ((j : ℝ) + 1)^2 * T / δ ≤ n)
-    (hT : 1024 * (f x - f u) + 1 + 64 * Real.log (1/ε) ≤ (T : ℝ)) :
+    (hT : 1024 * (f x - f u) + 64 * Real.log (1/ε) ≤ (T : ℝ)) :
     ((univ.filter (fun w : Fin T → Fin n → Fin j → ι =>
       ε < f (randomNewton g (fun _ => direction D g L j n) x w T) - f u)).card : ℝ) ≤
       δ * Fintype.card (Fin T → Fin n → Fin j → ι) := by
-  have ht : 0 < (T : ℝ) := by
-    have hl := Real.log_nonneg ((one_le_div hε).mpr h1)
-    linarith only [hT, hl, m.minimum _ hx]
   refine randomNewton_rate m hx ?_ hδ hε h1 hT
-  intro _ _ a ha
+  intro t ht' a ha
+  have ht : 0 < (T : ℝ) := by exact_mod_cast (show 0 < T by omega)
   refine direction_accuracy m s ha (div_pos hδ ht) hj ?_
   rw [div_mul_eq_mul_div, le_div_iff₀ ht, mul_comm δ]
   exact (div_le_iff₀ hδ).mp hn
