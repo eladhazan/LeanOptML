@@ -9,3 +9,7 @@ public import LeanOptML.Chapter04
 public import LeanOptML.Chapter05
 public import LeanOptML.Chapter06
 public import LeanOptML.Backprop
+public import LeanOptML.MaxCut
+public import LeanOptML.Length
+public import LeanOptML.Chapter08
+public import LeanOptML.Chapter09
