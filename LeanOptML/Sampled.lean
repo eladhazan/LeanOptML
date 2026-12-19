@@ -102,9 +102,9 @@ theorem sampled_newton_rate (m : NewtonModel K f g H l u)
   have ht : 0 < (T : ℝ) := by
     have hl := Real.log_nonneg ((one_le_div hε).mpr h1)
     linarith only [hT, hl, m.minimum _ hx]
-  apply randomNewton_rate m hx _ hδ hε h1 hT
+  refine randomNewton_rate m hx ?_ hδ hε h1 hT
   intro _ _ a ha
-  apply direction_accuracy m s ha (by positivity) hj
+  refine direction_accuracy m s ha (div_pos hδ ht) hj ?_
   rw [div_mul_eq_mul_div, le_div_iff₀ ht, mul_comm δ]
   exact (div_le_iff₀ hδ).mp hn
 

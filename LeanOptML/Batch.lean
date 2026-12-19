@@ -81,9 +81,11 @@ theorem batch_variance (R : E →ₗ[ℝ] E) (F : Ω → E) (hb : ∀ i, ‖R (F
     simp
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn
   have e : ∑ t, Y (w t) = (n : ℝ) • R (batch F w - sampleMean F) := by
+    have avg : (n : ℝ) • R (sampleMean (fun t => F (w t))) = ∑ t, R (F (w t)) := by
+      rw [sampleMean, Fintype.card_fin, map_smul, smul_inv_smul₀ hn', map_sum]
     unfold Y batch
     rw [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ,
-      map_sub, smul_sub, sampleMean (fun t => F (w t)), Fintype.card_fin, map_smul, smul_inv_smul₀ hn', map_sum]
+      map_sub, smul_sub, avg]
   rw [e, norm_smul, Real.norm_of_nonneg (Nat.cast_nonneg _)]
 
 /-- The probability bound is stated as a count on the actual product sample
